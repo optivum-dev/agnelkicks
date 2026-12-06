@@ -1215,7 +1215,8 @@ function savePersistedState() {
         profileNames: PROFILE_NAMES
       })
       .catch((err) => {
-        console.warn('Błąd zapisu danych sklepu do Firebase Firestore:', err);
+        console.error('Błąd zapisu danych sklepu do Firebase Firestore:', err);
+        showToast('Błąd zapisu danych w bazie Firestore');
       });
   }
 
@@ -1227,7 +1228,8 @@ function savePersistedState() {
         promoCode: state.promoCode
       })
       .catch((err) => {
-        console.warn('Błąd zapisu danych użytkownika do Firebase Firestore:', err);
+        console.error('Błąd zapisu danych użytkownika do Firebase Firestore:', err);
+        showToast('Błąd zapisu danych konta w Firestore');
       });
   }
 }
@@ -1254,7 +1256,8 @@ async function initFirebaseStoreSync() {
       applyStoreDataObject(updatedData);
     });
   } catch (err) {
-    console.warn('Synchronizacja z Firebase Firestore:', err);
+    console.error('Synchronizacja z Firebase Firestore:', err);
+    showToast('Nie udało się połączyć z bazą Firestore');
   }
 }
 
@@ -1379,17 +1382,53 @@ function switchAdminTab(tab) {
 
 /* ==================== TOWARY: DODAWANIE, EDYCJA, WYSZUKIWARKA, FILTR I USUWANIE ==================== */
 
-function handleAdminImageFileChange(event) {
+function compressImageFile(file, maxSide = 900, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxSide || height > maxSide) {
+          if (width >= height) {
+            height = Math.round((height * maxSide) / width);
+            width = maxSide;
+          } else {
+            width = Math.round((width * maxSide) / height);
+            height = maxSide;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(typeof reader.result === 'string' ? reader.result : '');
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = typeof reader.result === 'string' ? reader.result : '';
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleAdminImageFileChange(event) {
   const file = event.target?.files?.[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    adminUploadedImageDataUrl = typeof reader.result === 'string' ? reader.result : '';
+  try {
+    adminUploadedImageDataUrl = await compressImageFile(file);
     const urlInput = document.getElementById('adminProdImageUrl');
     if (urlInput) urlInput.value = '';
     setAdminImagePreview(adminUploadedImageDataUrl);
-  };
-  reader.readAsDataURL(file);
+  } catch (err) {
+    console.warn('Błąd przetwarzania zdjęcia:', err);
+    showToast('Nie udało się odczytać pliku zdjęcia');
+  }
 }
 
 function handleAdminImageUrlChange(urlVal) {
