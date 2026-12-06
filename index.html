@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Angel Kicks — Sklep Sneakers &amp; Streetwear</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              dark: '#0A0A0C',
+              surface: '#131318',
+              accent: '#E11D48',
+              accentHover: '#BE123C',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="min-h-screen flex flex-col bg-[#F8F8FA] text-[#0A0A0C]">
+
+  <!-- Dynamiczne banery dodawane przez administratora -->
+  <div id="topBannersContainer" class="empty:hidden divide-y divide-white/10"></div>
+
+  <!-- Główna nawigacja -->
+  <header class="sticky top-0 z-40 glass-nav border-b border-zinc-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-20 gap-3">
+        <!-- Logo Angel Kicks -->
+        <a href="/" onclick="openAllCatalogScreen(event)" class="flex items-center gap-2.5 shrink-0 group">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#0A0A0C] text-white flex items-center justify-center shadow-sm group-hover:bg-rose-600 transition-colors">
+            <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M4.5 19.5C4.5 18.2 5.4 17.2 6.7 17L10.8 16.4L15.4 11.2C16.1 10.4 17.3 10.3 18.1 11L19.4 12.1L17.9 13.8L19.2 14.9L20.7 13.2L22.1 14.4L20.8 15.9L22.1 17L23.4 15.5L26.8 17.6C27.5 18 27.9 18.8 27.9 19.6V21.5H4.5V19.5Z" fill="currentColor"/>
+              <path d="M4.5 23.2H27.9" stroke="#FB7185" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <div class="font-black text-base sm:text-lg tracking-tight text-[#0A0A0C]">
+              ANGEL KICKS
+            </div>
+            <p class="text-[11px] sm:text-xs text-zinc-500 font-medium hidden sm:block">Sneakers &amp; Streetwear</p>
+          </div>
+        </a>
+
+        <!-- Dynamiczne zakładki kategorii -->
+        <nav id="headerCategoriesNav" class="hidden lg:flex items-center gap-1 text-sm font-semibold text-zinc-700" aria-label="Kategorie główne"></nav>
+
+        <!-- Akcje: Profil / Konto + Zamówienia + Ulubione + Koszyk -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="authNavBtn"
+            type="button"
+            onclick="openAuthModal()"
+            class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-800 text-xs sm:text-sm font-bold transition-colors"
+          >
+            <span id="authAvatarDot" class="w-2 h-2 rounded-full bg-zinc-300"></span>
+            <span id="authNavLabel" class="max-w-[140px] truncate">Zaloguj</span>
+          </button>
+
+          <button
+            id="ordersHistoryBtn"
+            type="button"
+            onclick="openOrdersModal()"
+            title="Statusy zamówień"
+            class="relative p-2.5 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 transition-colors"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <span id="ordersCountBadge" class="hidden -top-1.5 -right-1.5 absolute min-w-[18px] h-[18px] px-1 rounded-full bg-zinc-900 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+
+          <button
+            id="wishlistFilterBtn"
+            type="button"
+            onclick="toggleWishlistOnly()"
+            title="Ulubione"
+            class="relative p-2.5 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 transition-colors"
+          >
+            <svg id="wishlistNavIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+            <span id="wishlistCountBadge" class="hidden -top-1.5 -right-1.5 absolute min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="openCartDrawer()"
+            class="relative flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-zinc-800 text-white text-sm font-semibold transition-all shadow-sm active:scale-[0.98]"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+            <span class="hidden sm:inline">Koszyk</span>
+            <span id="cartHeaderSubtotal" class="hidden xl:inline text-xs text-zinc-300 font-medium">0 zł</span>
+            <span id="cartCountBadge" class="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- EKRAN 1: Katalog wszystkich towarów -->
+    <section id="catalogScreen" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Katalog sklepu</span>
+          <h1 id="catalogHeading" class="text-2xl sm:text-4xl font-black tracking-tight text-[#0A0A0C]">Wszystkie towary</h1>
+          <p id="catalogSubheading" class="text-sm text-zinc-500 mt-1">Brak dodanych towarów w katalogu</p>
+        </div>
+
+        <!-- Wyszukiwarka i filtry -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-wrap">
+          <div class="relative min-w-[220px] sm:w-64">
+            <svg class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8" />
+              <path stroke-linecap="round" d="m21 21-4.35-4.35" />
+            </svg>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="Szukaj po nazwie lub opisie..."
+              oninput="handleSearch(this.value)"
+              class="w-full pl-9 pr-8 py-2.5 text-sm bg-white rounded-xl border border-zinc-200 focus:border-zinc-900 focus:outline-none"
+            />
+            <button
+              id="clearSearchBtn"
+              type="button"
+              onclick="clearSearch()"
+              title="Wyczyść"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-800 p-0.5"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <label class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white border border-zinc-200 text-xs sm:text-sm font-semibold text-zinc-700 cursor-pointer select-none">
+            <input id="inStockOnlyCheckbox" type="checkbox" onchange="toggleInStockOnly(this.checked)" class="rounded border-zinc-300 text-rose-600 focus:ring-rose-500" />
+            <span>Tylko dostępne</span>
+          </label>
+
+          <label class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white border border-zinc-200 text-xs sm:text-sm font-semibold text-zinc-700 cursor-pointer select-none">
+            <input id="discountedOnlyCheckbox" type="checkbox" onchange="toggleDiscountedOnly(this.checked)" class="rounded border-zinc-300 text-rose-600 focus:ring-rose-500" />
+            <span>Tylko z rabatem</span>
+          </label>
+
+          <select
+            id="sortSelect"
+            onchange="handleSortChange(this.value)"
+            class="px-3.5 py-2.5 rounded-xl bg-white border border-zinc-200 text-sm font-semibold text-zinc-800 focus:border-zinc-900 focus:outline-none cursor-pointer"
+          >
+            <option value="newest">Sortuj: Najnowsze</option>
+            <option value="price-asc">Cena: rosnąco</option>
+            <option value="price-desc">Cena: malejąco</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Dynamiczny pasek filtrów kategorii -->
+      <div id="categoryPillsBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-6 border-b border-zinc-200/80" role="tablist" aria-label="Filtry kategorii"></div>
+
+      <!-- Stan pustego katalogu / braku wyników -->
+      <div id="emptyState" class="rounded-3xl bg-white border border-zinc-200 p-10 text-center my-6">
+        <div class="w-12 h-12 rounded-2xl bg-zinc-100 text-zinc-600 flex items-center justify-center mx-auto mb-3 font-black text-lg">
+          AK
+        </div>
+        <h2 id="emptyStateTitle" class="text-lg font-extrabold text-zinc-900">Katalog jest jeszcze pusty</h2>
+        <p id="emptyStateDesc" class="text-sm text-zinc-500 mt-1 max-w-md mx-auto">
+          Brak produktów testowych. Katalog jest uzupełniany przez administratora sklepu.
+        </p>
+        <div class="mt-5 flex items-center justify-center gap-2.5 flex-wrap">
+          <button type="button" onclick="resetAllFilters(event)" class="px-5 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-sm font-bold transition-colors">
+            Resetuj filtry
+          </button>
+        </div>
+      </div>
+
+      <!-- Siatka produktów -->
+      <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6"></div>
+    </section>
+
+    <!-- EKRAN 2: Szczegóły wybranego produktu (#nazwa-towaru) -->
+    <section id="productDetailScreen" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div class="mb-6 flex items-center justify-between gap-4 flex-wrap">
+        <button
+          type="button"
+          onclick="openAllCatalogScreen(event)"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-sm font-bold text-zinc-800 transition-colors"
+        >
+          <span>&larr; Wróć do wszystkich towarów</span>
+        </button>
+        <span id="detailBreadcrumbCategory" class="text-xs font-bold uppercase tracking-wider text-zinc-500"></span>
+      </div>
+
+      <div id="productDetailContainer" class="bg-white rounded-3xl border border-zinc-200/90 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12"></div>
+    </section>
+
+    <!-- EKRAN 3: Ekran zamówienia (koszyk + kod rabatowy) oraz płatności i dostawy -->
+    <section id="checkoutScreen" class="hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div class="mb-6 flex items-center justify-between gap-4 flex-wrap">
+        <button
+          type="button"
+          onclick="openAllCatalogScreen(event)"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-sm font-bold text-zinc-800 transition-colors"
+        >
+          <span>&larr; Wróć do sklepu</span>
+        </button>
+        <div id="checkoutStepIndicator" class="text-xs font-bold uppercase tracking-wider text-rose-600">
+          Krok 1: Koszyk i kod rabatowy
+        </div>
+      </div>
+
+      <!-- Krok 1: Koszyk i kod rabatowy -->
+      <div id="checkoutStepCartView" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-zinc-200 p-6 space-y-4">
+          <h1 class="text-2xl font-black text-zinc-900">Zamówienie — koszyk</h1>
+          <div id="checkoutScreenCartItems" class="space-y-3"></div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white rounded-3xl border border-zinc-200 p-6 space-y-4 h-fit">
+          <h2 class="text-lg font-black text-zinc-900">Kod rabatowy i podsumowanie</h2>
+
+          <div class="flex gap-2">
+            <input
+              id="checkoutPromoInput"
+              type="text"
+              placeholder="Wpisz kod rabatowy"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();applyCheckoutScreenPromo();}"
+              class="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-200 text-xs font-bold uppercase focus:border-zinc-900 focus:outline-none"
+            />
+            <button
+              type="button"
+              onclick="applyCheckoutScreenPromo()"
+              class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold"
+            >
+              Zastosuj
+            </button>
+          </div>
+
+          <div id="checkoutScreenPromoRow" class="hidden items-center justify-between text-xs bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-3 py-2">
+            <span id="checkoutScreenPromoText" class="font-bold"></span>
+            <button type="button" onclick="removePromoCode()" class="text-rose-600 font-bold hover:underline">Usuń</button>
+          </div>
+
+          <div id="checkoutScreenSummaryBox" class="space-y-2 pt-2 border-t border-zinc-200 text-xs"></div>
+
+          <button
+            type="button"
+            onclick="goToPaymentStep()"
+            class="w-full py-3.5 rounded-2xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-sm font-bold transition-colors"
+          >
+            Przejdź do płatności
+          </button>
+        </div>
+      </div>
+
+      <!-- Krok 2: Dane karty płatniczej i sposób dostawy -->
+      <div id="checkoutStepPaymentView" class="hidden bg-white rounded-3xl border border-zinc-200 p-6 sm:p-8">
+        <div class="flex items-center justify-between gap-4 pb-4 mb-6 border-b border-zinc-200 flex-wrap">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Krok 2 z 2</span>
+            <h1 class="text-2xl font-black text-zinc-900">Dostawa i płatność kartą</h1>
+          </div>
+          <button
+            type="button"
+            onclick="backToCheckoutCartStep()"
+            class="px-4 py-2 rounded-xl border border-zinc-200 text-xs font-bold text-zinc-700 hover:bg-zinc-50"
+          >
+            &larr; Wróć do koszyka
+          </button>
+        </div>
+
+        <form id="paymentAndDeliveryForm" onsubmit="submitCardOrder(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div class="lg:col-span-7 space-y-6">
+            <!-- Wybór przewoźnika dodanego przez administratora -->
+            <div class="space-y-3">
+              <label class="block text-xs font-bold uppercase tracking-wider text-zinc-700">Sposób dostawy</label>
+              <div id="noCarriersNotice" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">
+                Administrator nie dodał jeszcze żadnego przewoźnika.
+              </div>
+              <div id="carrierControlsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="carrierSelect" class="block text-xs font-semibold text-zinc-600 mb-1">Przewoźnik</label>
+                  <select
+                    id="carrierSelect"
+                    onchange="syncDeliveryModesForSelectedCarrier()"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-bold focus:border-zinc-900 focus:outline-none"
+                  ></select>
+                </div>
+
+                <div>
+                  <label for="deliveryModeSelect" class="block text-xs font-semibold text-zinc-600 mb-1">Opcja doręczenia</label>
+                  <select
+                    id="deliveryModeSelect"
+                    onchange="handleCarrierOrModeChange()"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-bold focus:border-zinc-900 focus:outline-none"
+                  ></select>
+                </div>
+              </div>
+
+              <!-- Punkt odbioru / Paczkomat -->
+              <div id="pickupPointBox" class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-2">
+                <label id="pickupPointLabel" for="pickupPointInput" class="block text-xs font-bold uppercase tracking-wider text-zinc-700">
+                  Punkt odbioru / Paczkomat *
+                </label>
+                <input
+                  id="pickupPointInput"
+                  type="text"
+                  placeholder="Kod paczkomatu lub adres punktu odbioru"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm focus:border-zinc-900 focus:outline-none"
+                />
+              </div>
+
+              <!-- Adres dla kuriera -->
+              <div id="courierAddressBox" class="hidden p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-2">
+                <label for="courierAddressInput" class="block text-xs font-bold uppercase tracking-wider text-zinc-700">
+                  Adres doręczenia kurierskiego *
+                </label>
+                <input
+                  id="courierAddressInput"
+                  type="text"
+                  placeholder="Ulica, numer domu/mieszkania, kod pocztowy i miasto"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm focus:border-zinc-900 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <!-- Dane karty płatniczej -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-zinc-700">Dane karty płatniczej</div>
+
+              <div>
+                <label for="cardNumberInput" class="block text-xs font-semibold text-zinc-600 mb-1">Numer karty *</label>
+                <input
+                  id="cardNumberInput"
+                  type="text"
+                  inputmode="numeric"
+                  required
+                  minlength="12"
+                  maxlength="24"
+                  placeholder="0000 0000 0000 0000"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-mono font-bold focus:border-zinc-900 focus:outline-none"
+                />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="cardExpiryInput" class="block text-xs font-semibold text-zinc-600 mb-1">Ważność (MM/RR) *</label>
+                  <input
+                    id="cardExpiryInput"
+                    type="text"
+                    required
+                    maxlength="5"
+                    placeholder="12/28"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-mono font-bold focus:border-zinc-900 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label for="cardCvvInput" class="block text-xs font-semibold text-zinc-600 mb-1">Kod CVV/CVC *</label>
+                  <input
+                    id="cardCvvInput"
+                    type="password"
+                    inputmode="numeric"
+                    required
+                    minlength="3"
+                    maxlength="4"
+                    placeholder="123"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-mono font-bold focus:border-zinc-900 focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-4">
+            <div id="paymentOrderSummaryBox" class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-2 text-xs"></div>
+
+            <button
+              id="submitOrderAndPayBtn"
+              type="submit"
+              class="w-full py-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-black transition-colors shadow-sm"
+            >
+              Zamawiam i płacę
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Krok 3: Potwierdzenie "Zamówiono" -->
+      <div id="checkoutOrderedView" class="hidden bg-white rounded-3xl border border-zinc-200 p-8 sm:p-12 text-center space-y-4">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto font-black text-xl">
+          OK
+        </div>
+        <h1 class="text-3xl font-black text-zinc-900">Zamówiono</h1>
+        <p class="text-sm text-zinc-600">
+          Numer zamówienia: <strong id="confirmedOrderIdText" class="text-zinc-900">#AK-00000</strong>
+        </p>
+        <div class="pt-3 flex items-center justify-center gap-3 flex-wrap">
+          <button
+            type="button"
+            onclick="openOrdersModal()"
+            class="px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold"
+          >
+            Statusy zamówień
+          </button>
+          <button
+            type="button"
+            onclick="openAllCatalogScreen(event)"
+            class="px-5 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold"
+          >
+            Wróć do sklepu
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- EKRAN 4: Pełnoekranowy Panel Administratora (#panel-administratora) -->
+    <section id="adminPanelScreen" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div class="mb-6 flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-rose-600">#panel-administratora</span>
+          <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-[#0A0A0C]">Panel zarządzania sklepem</h1>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onclick="openClientOrdersStatusScreen()"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold transition-colors"
+          >
+            <span>#statusy-zamówień-klientów</span>
+          </button>
+          <button
+            type="button"
+            onclick="openAllCatalogScreen(event)"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-xs sm:text-sm font-bold text-zinc-800 transition-colors"
+          >
+            <span>&larr; Wróć do sklepu</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Blokada dla niezalogowanych lub zwykłych użytkowników -->
+      <div id="adminGuardNotice" class="hidden rounded-3xl bg-rose-50 border border-rose-200 p-6 sm:p-8 space-y-3">
+        <div class="text-base font-extrabold text-rose-900" id="adminGuardTitle">Dostęp tylko dla administratora</div>
+        <p class="text-sm text-rose-800 leading-relaxed" id="adminGuardMessage">
+          Zaloguj się na zweryfikowane konto administratora sklepu, aby zarządzać sklepem.
+        </p>
+        <div class="flex items-center gap-2.5 pt-2">
+          <button type="button" onclick="openAuthModal('login');" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
+            Zaloguj się
+          </button>
+          <button type="button" onclick="openAllCatalogScreen(event)" class="px-5 py-2.5 rounded-xl bg-white border border-rose-200 text-rose-900 text-xs font-bold">
+            Wróć do sklepu
+          </button>
+        </div>
+      </div>
+
+      <!-- Treść panelu dostępna wyłącznie po weryfikacji roli admin -->
+      <div id="adminAuthorizedContent" class="hidden bg-white rounded-3xl border border-zinc-200 p-6 sm:p-8 space-y-6">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 p-1 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-xs font-bold gap-1">
+          <button id="adminTabProductBtn" type="button" onclick="switchAdminTab('product')" class="py-2.5 px-2 rounded-xl bg-white text-zinc-900 shadow-xs transition-all">
+            Towary
+          </button>
+          <button id="adminTabCategoryBtn" type="button" onclick="switchAdminTab('category')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
+            Kategorie
+          </button>
+          <button id="adminTabPromoBtn" type="button" onclick="switchAdminTab('promo')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
+            Szybkie rabaty
+          </button>
+          <button id="adminTabCarrierBtn" type="button" onclick="switchAdminTab('carrier')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
+            Przewoźnicy
+          </button>
+          <button id="adminTabBannerBtn" type="button" onclick="switchAdminTab('banner')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
+            Banery
+          </button>
+          <button id="adminTabAdminsBtn" type="button" onclick="switchAdminTab('admins')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
+            Administratorzy
+          </button>
+        </div>
+
+        <!-- ZAKŁADKA 1: Dodawanie, edycja i usuwanie towarów -->
+        <div id="adminProductSection" class="space-y-8">
+          <form id="adminAddProductForm" onsubmit="handleAdminSaveProduct(event)" class="space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h2 id="adminProductFormTitle" class="text-lg font-black text-zinc-900">Dodaj nowy towar</h2>
+              <button
+                id="cancelEditProductBtn"
+                type="button"
+                onclick="cancelEditProduct()"
+                class="hidden px-3.5 py-1.5 rounded-xl border border-zinc-200 text-xs font-bold text-zinc-700 hover:bg-zinc-50"
+              >
+                Anuluj edycję
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="adminProdName" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">Nazwa towaru *</label>
+                <input id="adminProdName" type="text" required placeholder="np. Air Jordan 4 Retro" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:border-zinc-900 focus:outline-none" />
+              </div>
+              <div>
+                <label for="adminProdCategory" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">Kategoria *</label>
+                <select id="adminProdCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm font-medium bg-white focus:border-zinc-900 focus:outline-none"></select>
+              </div>
+            </div>
+
+            <div>
+              <label for="adminProdDesc" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">Opis produktu</label>
+              <textarea id="adminProdDesc" rows="2" placeholder="Opis materiałów, kroju i detali..." class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:border-zinc-900 focus:outline-none"></textarea>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-zinc-700">Zdjęcie towaru *</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="adminProdImageFile" class="block text-xs font-semibold text-zinc-600 mb-1">Wybierz plik zdjęcia (JPG, PNG, WEBP)</label>
+                  <input id="adminProdImageFile" type="file" accept="image/*" onchange="handleAdminImageFileChange(event)" class="block w-full text-xs text-zinc-600 file:mr-2.5 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-zinc-900 file:text-white hover:file:bg-zinc-800 cursor-pointer" />
+                </div>
+                <div>
+                  <label for="adminProdImageUrl" class="block text-xs font-semibold text-zinc-600 mb-1">Lub wklej adres URL zdjęcia</label>
+                  <input id="adminProdImageUrl" type="url" oninput="handleAdminImageUrlChange(this.value)" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs focus:border-zinc-900 focus:outline-none" />
+                </div>
+              </div>
+              <div id="adminImagePreviewBox" class="hidden items-center gap-3 pt-1">
+                <img id="adminImagePreviewImg" src="" alt="Podgląd zdjęcia" class="w-16 h-16 rounded-xl object-cover border border-zinc-200 bg-white" />
+                <span class="text-xs text-zinc-600 font-medium">Podgląd wybranego zdjęcia</span>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-zinc-700">Cena, rabat i automatyczna najniższa cena z ostatnich 30 dni</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="adminBasePrice" class="block text-xs font-semibold text-zinc-600 mb-1">Cena bazowa (zł) *</label>
+                  <input id="adminBasePrice" type="number" min="1" step="1" required oninput="updateAdminPricePreview()" placeholder="np. 800" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-sm font-bold focus:border-zinc-900 focus:outline-none" />
+                </div>
+                <div>
+                  <label for="adminDiscountType" class="block text-xs font-semibold text-zinc-600 mb-1">Typ rabatu</label>
+                  <select id="adminDiscountType" onchange="updateAdminPricePreview()" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none">
+                    <option value="none">Brak rabatu</option>
+                    <option value="percent">Rabat procentowy (%)</option>
+                    <option value="amount">Rabat kwotowy (zł)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="adminDiscountValue" class="block text-xs font-semibold text-zinc-600 mb-1">Wartość rabatu</label>
+                  <input id="adminDiscountValue" type="number" min="0" step="1" value="0" oninput="updateAdminPricePreview()" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-sm font-bold focus:border-zinc-900 focus:outline-none" />
+                </div>
+              </div>
+
+              <div id="adminPriceLivePreview" class="pt-2 border-t border-zinc-200/80 text-xs flex flex-wrap items-center justify-between gap-2">
+                <span class="text-zinc-500">Podgląd ceny w sklepie:</span>
+                <div id="adminPriceLiveSummary" class="flex items-center gap-2 flex-wrap font-bold text-zinc-900">
+                  <span>0 zł</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dynamiczne dodawanie rozmiarów i liczby sztuk przez administratora -->
+            <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-zinc-700">Rozmiary i liczba sztuk (dodawane przez administratora)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input
+                  id="newSizeLabelInput"
+                  type="text"
+                  placeholder="Rozmiar (np. 42, XL)"
+                  class="sm:col-span-6 px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
+                />
+                <input
+                  id="newSizeQtyInput"
+                  type="number"
+                  min="0"
+                  step="1"
+                  placeholder="Liczba sztuk"
+                  class="sm:col-span-4 px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onclick="addCustomAdminSize()"
+                  class="sm:col-span-2 px-3 py-2 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors"
+                >
+                  + Dodaj
+                </button>
+              </div>
+              <div id="adminCustomSizesList" class="space-y-2 pt-1"></div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+              <button id="submitProductFormBtn" type="submit" class="px-6 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors">
+                Zapisz towar w sklepie
+              </button>
+            </div>
+          </form>
+
+          <!-- Lista dodanych towarów z wyszukiwarką po nazwie i filtrowaniem po kategorii -->
+          <div class="pt-6 border-t border-zinc-200 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h3 class="text-sm font-extrabold uppercase tracking-wider text-zinc-700">Dodane towary</h3>
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input
+                  id="adminProductsSearchInput"
+                  type="search"
+                  placeholder="Szukaj po nazwie..."
+                  oninput="handleAdminProductsSearch(this.value)"
+                  class="px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-semibold focus:border-zinc-900 focus:outline-none sm:w-52"
+                />
+                <select
+                  id="adminProductsCategoryFilter"
+                  onchange="handleAdminProductsCategoryFilter(this.value)"
+                  class="px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold text-zinc-800 focus:border-zinc-900 focus:outline-none cursor-pointer"
+                ></select>
+              </div>
+            </div>
+            <div id="adminProductsManageList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- ZAKŁADKA 2: Tworzenie, edycja i usuwanie kategorii -->
+        <div id="adminCategorySection" class="hidden space-y-5">
+          <form onsubmit="handleAdminSaveCategory(event)" class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div id="adminCategoryFormTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-700">Nowa kategoria produktów</div>
+              <button id="cancelEditCategoryBtn" type="button" onclick="cancelEditCategory()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">
+                Anuluj edycję
+              </button>
+            </div>
+            <div class="flex gap-2">
+              <input
+                id="newCategoryNameInput"
+                type="text"
+                required
+                placeholder="np. Akcesoria, Bluzy, New Balance"
+                class="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm focus:border-zinc-900 focus:outline-none"
+              />
+              <button id="submitCategoryFormBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors">
+                + Zapisz kategorię
+              </button>
+            </div>
+          </form>
+
+          <div class="space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-zinc-600">Kategorie sklepu</div>
+            <div id="adminCategoriesList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- ZAKŁADKA 3: Szybkie przecenianie / kody rabatowe (jeden towar, kilka towarów lub kategoria) -->
+        <div id="adminPromoSection" class="hidden space-y-6">
+          <form onsubmit="handleAdminSavePromoCode(event)" class="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div id="adminPromoFormTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-700">Nowy kod rabatowy / szybkie przecenianie</div>
+              <button id="cancelEditPromoBtn" type="button" onclick="cancelEditPromo()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">
+                Anuluj edycję
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="promoCodeField" class="block text-xs font-semibold text-zinc-600 mb-1">Kod rabatowy *</label>
+                <input
+                  id="promoCodeField"
+                  type="text"
+                  required
+                  placeholder="np. DROP20"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-extrabold uppercase focus:border-zinc-900 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="promoDiscountTypeField" class="block text-xs font-semibold text-zinc-600 mb-1">Rodzaj zniżki</label>
+                <select
+                  id="promoDiscountTypeField"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
+                >
+                  <option value="percent">Procentowa (%)</option>
+                  <option value="amount">Kwotowa (zł na pozycję)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="promoDiscountValueField" class="block text-xs font-semibold text-zinc-600 mb-1">Wartość zniżki *</label>
+                <input
+                  id="promoDiscountValueField"
+                  type="number"
+                  min="1"
+                  step="1"
+                  required
+                  placeholder="np. 20"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-bold focus:border-zinc-900 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="promoScopeTypeField" class="block text-xs font-semibold text-zinc-600 mb-1">Zakres działania kodu rabatowego *</label>
+              <select
+                id="promoScopeTypeField"
+                onchange="renderPromoScopeInputs()"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
+              >
+                <option value="single">Tylko jedna pozycja (jeden towar)</option>
+                <option value="multiple">Kilka wybranych towarów</option>
+                <option value="category">Konkretna kategoria</option>
+              </select>
+            </div>
+
+            <div id="promoScopeSingleBox" class="space-y-1.5">
+              <label for="promoSingleProductSelect" class="block text-xs font-semibold text-zinc-600">Wybierz towar</label>
+              <select id="promoSingleProductSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"></select>
+            </div>
+
+            <div id="promoScopeMultipleBox" class="hidden space-y-1.5">
+              <div class="text-xs font-semibold text-zinc-600">Zaznacz towary objęte kodem</div>
+              <div id="promoMultipleProductsCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 rounded-xl bg-white border border-zinc-200"></div>
+            </div>
+
+            <div id="promoScopeCategoryBox" class="hidden space-y-1.5">
+              <label for="promoCategorySelect" class="block text-xs font-semibold text-zinc-600">Wybierz kategorię</label>
+              <select id="promoCategorySelect" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"></select>
+            </div>
+
+            <div class="flex justify-end">
+              <button id="submitPromoFormBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors">
+                Zapisz kod rabatowy
+              </button>
+            </div>
+          </form>
+
+          <div class="space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-zinc-600">Aktywne kody rabatowe</div>
+            <div id="adminPromoCodesList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- ZAKŁADKA 4: Dodawanie, edycja i usuwanie przewoźników -->
+        <div id="adminCarrierSection" class="hidden space-y-6">
+          <form onsubmit="handleAdminSaveCarrier(event)" class="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div id="adminCarrierFormTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-700">Dodaj przewoźnika</div>
+              <button id="cancelEditCarrierBtn" type="button" onclick="cancelEditCarrier()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">
+                Anuluj edycję
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="carrierNameInput" class="block text-xs font-semibold text-zinc-600 mb-1">Nazwa przewoźnika *</label>
+                <input
+                  id="carrierNameInput"
+                  type="text"
+                  required
+                  placeholder="np. InPost, DPD, DHL, Orlen"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="carrierLockerFeeInput" class="block text-xs font-semibold text-zinc-600 mb-1">Koszt punktu / paczkomatu (zł)</label>
+                <input
+                  id="carrierLockerFeeInput"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value="14"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="carrierCourierFeeInput" class="block text-xs font-semibold text-zinc-600 mb-1">Koszt kuriera (zł)</label>
+                <input
+                  id="carrierCourierFeeInput"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value="24"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div class="flex items-center gap-6 text-xs font-semibold text-zinc-700">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="carrierSupportsLockerCheckbox" type="checkbox" checked class="rounded border-zinc-300" />
+                <span>Obsługuje punkt odbioru / paczkomat</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="carrierSupportsCourierCheckbox" type="checkbox" checked class="rounded border-zinc-300" />
+                <span>Obsługuje kuriera</span>
+              </label>
+            </div>
+
+            <div class="flex justify-end">
+              <button id="submitCarrierFormBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors">
+                Zapisz przewoźnika
+              </button>
+            </div>
+          </form>
+
+          <div class="space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-zinc-600">Dodani przewoźnicy</div>
+            <div id="adminCarriersList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- ZAKŁADKA 5: Dodawanie, edycja i usuwanie banerów -->
+        <div id="adminBannerSection" class="hidden space-y-5">
+          <form id="adminAddBannerForm" onsubmit="handleAdminSaveBanner(event)" class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div id="adminBannerFormTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-700">Nowy baner na górze strony</div>
+              <button id="cancelEditBannerBtn" type="button" onclick="cancelEditBanner()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">
+                Anuluj edycję
+              </button>
+            </div>
+            <div>
+              <label for="adminBannerText" class="block text-xs font-semibold text-zinc-600 mb-1">Treść banera *</label>
+              <input id="adminBannerText" type="text" required placeholder="np. Nowy drop — ograniczona pula" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm focus:border-zinc-900 focus:outline-none" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="adminBannerCode" class="block text-xs font-semibold text-zinc-600 mb-1">Opcjonalny kod / wyróżnik</label>
+                <input id="adminBannerCode" type="text" placeholder="np. DROP26" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-semibold uppercase focus:border-zinc-900 focus:outline-none" />
+              </div>
+              <div>
+                <label for="adminBannerTheme" class="block text-xs font-semibold text-zinc-600 mb-1">Styl banera</label>
+                <select id="adminBannerTheme" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none">
+                  <option value="dark">Ciemny (#0A0A0C)</option>
+                  <option value="rose">Akcent różowy (Rose)</option>
+                  <option value="emerald">Zielony (Emerald)</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex justify-end pt-1">
+              <button id="submitBannerFormBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors">
+                Zapisz baner
+              </button>
+            </div>
+          </form>
+
+          <div class="space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-zinc-600">Aktywne i zapisane banery</div>
+            <div id="adminBannersList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- ZAKŁADKA 6: Dodawanie, edycja i usuwanie administratorów -->
+        <div id="adminAdminsSection" class="hidden space-y-4">
+          <form onsubmit="handleAdminSaveEmail(event)" class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div id="adminEmailFormTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-700">Dodaj lub edytuj adres e-mail administratora</div>
+              <button id="cancelEditAdminEmailBtn" type="button" onclick="cancelEditAdminEmail()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">
+                Anuluj edycję
+              </button>
+            </div>
+            <div class="flex gap-2">
+              <input id="newAdminEmailInput" type="email" required placeholder="admin@domena.pl" class="flex-1 px-3.5 py-2 rounded-xl border border-zinc-200 bg-white text-sm focus:border-zinc-900 focus:outline-none" />
+              <button id="submitAdminEmailBtn" type="submit" class="px-4 py-2 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold">
+                Zapisz
+              </button>
+            </div>
+          </form>
+          <div id="adminEmailsList" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EKRAN 5: Statusy zamówień klientów dla administratora (#statusy-zamówień-klientów) -->
+    <section id="clientOrdersStatusScreen" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div class="mb-6 flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-rose-600">#statusy-zamówień-klientów</span>
+          <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-[#0A0A0C]">Statusy zamówień klientów</h1>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onclick="openAdminPanelScreen()"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-xs sm:text-sm font-bold text-zinc-800 transition-colors"
+          >
+            <span>#panel-administratora</span>
+          </button>
+          <button
+            type="button"
+            onclick="openAllCatalogScreen(event)"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-xs sm:text-sm font-bold text-zinc-800 transition-colors"
+          >
+            <span>&larr; Wróć do sklepu</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="clientOrdersGuardNotice" class="hidden rounded-3xl bg-rose-50 border border-rose-200 p-6 sm:p-8 space-y-3">
+        <div class="text-base font-extrabold text-rose-900">Dostęp tylko dla administratora</div>
+        <p class="text-sm text-rose-800">Zaloguj się na zweryfikowane konto administratora, aby zarządzać statusami zamówień klientów.</p>
+      </div>
+
+      <div id="clientOrdersAuthorizedContent" class="hidden space-y-4"></div>
+    </section>
+  </main>
+
+  <!-- Stopka z linkami dokumentów bez końcówek .html -->
+  <footer class="bg-[#0A0A0C] text-zinc-300 pt-12 pb-8 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-white text-[#0A0A0C] flex items-center justify-center">
+          <svg class="w-4 h-4" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M4.5 19.5C4.5 18.2 5.4 17.2 6.7 17L10.8 16.4L15.4 11.2C16.1 10.4 17.3 10.3 18.1 11L19.4 12.1L17.9 13.8L19.2 14.9L20.7 13.2L22.1 14.4L20.8 15.9L22.1 17L23.4 15.5L26.8 17.6C27.5 18 27.9 18.8 27.9 19.6V21.5H4.5V19.5Z" fill="currentColor"/>
+            <path d="M4.5 23.2H27.9" stroke="#E11D48" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="font-black text-white text-sm tracking-tight">ANGEL KICKS</span>
+      </div>
+
+      <nav class="flex items-center gap-4 flex-wrap justify-center" aria-label="Dokumenty prawne">
+        <a href="polityka-prywatnosci" onclick="navigateCleanPage('polityka-prywatnosci', event)" class="hover:text-white transition-colors">Polityka prywatności</a>
+        <a href="regulamin" onclick="navigateCleanPage('regulamin', event)" class="hover:text-white transition-colors">Regulamin</a>
+        <a href="rodo" onclick="navigateCleanPage('rodo', event)" class="hover:text-white transition-colors">RODO</a>
+        <a href="polityka-zwrotow" onclick="navigateCleanPage('polityka-zwrotow', event)" class="hover:text-white transition-colors">Polityka zwrotów</a>
+      </nav>
+
+      <p>&copy; <span id="yearSpan">2026</span> Angel Kicks. Wszystkie prawa zastrzeżone.</p>
+    </div>
+  </footer>
+
+  <!-- Baner plików cookies -->
+  <div id="cookieBanner" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-md z-[68] hidden">
+    <div class="bg-[#0A0A0C] text-white rounded-3xl border border-white/15 shadow-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-rose-400">Pliki cookies</span>
+        <a href="polityka-prywatnosci" onclick="navigateCleanPage('polityka-prywatnosci', event)" class="text-[11px] text-zinc-300 underline hover:text-white">
+          Polityka prywatności
+        </a>
+      </div>
+      <p class="text-xs text-zinc-300 leading-relaxed">
+        Używamy plików cookies oraz technologii przechowywania danych do prawidłowego działania sklepu, koszyka i synchronizacji z bazą danych Firebase.
+      </p>
+      <div class="flex items-center gap-2 pt-1">
+        <button
+          type="button"
+          onclick="acceptCookiesConsent('all')"
+          class="flex-1 py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors"
+        >
+          Akceptuję wszystkie
+        </button>
+        <button
+          type="button"
+          onclick="acceptCookiesConsent('essential')"
+          class="flex-1 py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors"
+        >
+          Tylko niezbędne
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PROFILU / LOGOWANIA / REJESTRACJI -->
+  <div id="authModalOverlay" class="fixed inset-0 z-[65] hidden items-center justify-center p-4">
+    <div onclick="closeAuthModal()" class="fixed inset-0 bg-black/65 backdrop-blur-xs"></div>
+    <div class="relative z-10 w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 sm:p-7 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Konto Angel Kicks</span>
+          <h2 id="authModalTitle" class="text-xl font-black text-zinc-900">Logowanie</h2>
+        </div>
+        <button type="button" onclick="closeAuthModal()" class="p-2 rounded-xl text-zinc-400 hover:text-zinc-800 hover:bg-zinc-100" aria-label="Zamknij okno konta">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Widok zalogowanego użytkownika / klienta -->
+      <div id="authLoggedInView" class="hidden space-y-4">
+        <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-1">
+          <div id="authUserName" class="font-extrabold text-base text-zinc-900">Użytkownik</div>
+          <div id="authUserEmail" class="text-xs text-zinc-600">email@domena.pl</div>
+          <div class="pt-1">
+            <span id="authUserRoleBadge" class="inline-block px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-zinc-200 text-zinc-700">Klient</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onclick="closeAuthModal(); openOrdersModal();"
+            class="py-3 px-3 rounded-2xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-900 text-xs sm:text-sm font-bold transition-colors"
+          >
+            Statusy zamówień
+          </button>
+          <button
+            type="button"
+            onclick="toggleProfileSettingsPanel()"
+            class="py-3 px-3 rounded-2xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-900 text-xs sm:text-sm font-bold transition-colors"
+          >
+            Ustawienia
+          </button>
+        </div>
+
+        <!-- Panel ustawień profilu: zmiana nazwy -->
+        <form id="profileSettingsForm" onsubmit="handleSaveProfileName(event)" class="hidden p-4 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-3">
+          <label for="profileDisplayNameInput" class="block text-xs font-bold uppercase tracking-wider text-zinc-700">
+            Zmień nazwę profilu
+          </label>
+          <input
+            id="profileDisplayNameInput"
+            type="text"
+            required
+            minlength="2"
+            placeholder="Nowa nazwa profilu"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-semibold focus:border-zinc-900 focus:outline-none"
+          />
+          <button
+            type="submit"
+            class="w-full py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors"
+          >
+            Zapisz nazwę
+          </button>
+        </form>
+
+        <button
+          id="openStoreMgmtFromAccountBtn"
+          type="button"
+          onclick="closeAuthModal(); openAdminPanelScreen();"
+          class="hidden w-full py-3 rounded-2xl bg-[#0A0A0C] hover:bg-zinc-800 text-white text-sm font-bold transition-colors"
+        >
+          Panel zarządzania sklepem
+        </button>
+
+        <button
+          id="openClientOrdersFromAccountBtn"
+          type="button"
+          onclick="closeAuthModal(); openClientOrdersStatusScreen();"
+          class="hidden w-full py-3 rounded-2xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-900 text-sm font-bold transition-colors"
+        >
+          Statusy zamówień klientów
+        </button>
+
+        <button type="button" onclick="handleLogout()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors">
+          Wyloguj się
+        </button>
+      </div>
+
+      <!-- Widok logowania i rejestracji -->
+      <div id="authFormsView" class="space-y-4">
+        <div class="grid grid-cols-2 p-1 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-xs font-bold">
+          <button id="tabLoginBtn" type="button" onclick="switchAuthTab('login')" class="py-2 rounded-xl bg-white text-zinc-900 shadow-xs transition-all">
+            Zaloguj się
+          </button>
+          <button id="tabRegisterBtn" type="button" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
+            Utwórz konto
+          </button>
+        </div>
+
+        <form id="loginForm" onsubmit="handleEmailLogin(event)" class="space-y-3">
+          <div>
+            <label for="loginEmail" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">E-mail</label>
+            <input id="loginEmail" type="email" required placeholder="twoj@email.pl" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:border-zinc-900 focus:outline-none" />
+          </div>
+          <div>
+            <label for="loginPassword" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">Hasło</label>
+            <input id="loginPassword" type="password" required minlength="6" placeholder="Minimum 6 znaków" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:border-zinc-900 focus:outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-sm font-bold transition-colors">
+            Zaloguj się
+          </button>
+        </form>
+
+        <form id="registerForm" onsubmit="handleEmailRegister(event)" class="hidden space-y-3">
+          <div>
+            <label for="registerName" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">Imię lub nazwa</label>
+            <input id="registerName" type="text" required minlength="2" placeholder="Twoje imię" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:border-zinc-900 focus:outline-none" />
+          </div>
+          <div>
+            <label for="registerEmail" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">E-mail</label>
+            <input id="registerEmail" type="email" required placeholder="twoj@email.pl" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:border-zinc-900 focus:outline-none" />
+          </div>
+          <div>
+            <label for="registerPassword" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">Hasło</label>
+            <input id="registerPassword" type="password" required minlength="6" placeholder="Minimum 6 znaków" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:border-zinc-900 focus:outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors">
+            Utwórz konto i wyślij link weryfikacyjny
+          </button>
+        </form>
+
+        <div id="authNoticeBox" class="hidden text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+          <p id="authNoticeText"></p>
+          <button id="resendVerificationBtn" type="button" onclick="handleResendVerification()" class="hidden px-3 py-1.5 rounded-lg bg-amber-900 text-white text-[11px] font-bold">
+            Wyślij ponownie link weryfikacyjny
+          </button>
+        </div>
+
+        <p id="authErrorText" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wysuwany Koszyk -->
+  <div id="cartDrawerOverlay" class="fixed inset-0 z-50 hidden">
+    <div id="cartBackdrop" onclick="closeCartDrawer()" class="drawer-backdrop fixed inset-0 bg-black/55 opacity-0"></div>
+    <aside id="cartPanel" class="drawer-panel fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col translate-x-full z-10" aria-label="Koszyk zakupowy">
+      <div class="px-5 py-4 border-b border-zinc-200 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-lg font-black text-zinc-900">Twój koszyk</h2>
+          <span id="drawerItemCount" class="px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700 text-xs font-bold">0 szt.</span>
+        </div>
+        <button type="button" onclick="closeCartDrawer()" class="p-2 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="px-5 py-3 bg-zinc-50 border-b border-zinc-200/80">
+        <p id="freeShippingText" class="text-xs font-semibold text-zinc-700 mb-1.5">Darmowa dostawa od 600 zł.</p>
+        <div class="w-full h-2 rounded-full bg-zinc-200 overflow-hidden">
+          <div id="freeShippingBar" class="h-full bg-emerald-500 transition-all duration-300 rounded-full" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <div id="cartItemsContainer" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+
+      <div class="p-5 border-t border-zinc-200 bg-zinc-50/70 space-y-3">
+        <div class="flex items-center justify-between text-base font-black text-zinc-900">
+          <span>Wartość koszyka</span>
+          <span id="cartSubtotalLabel">0 zł</span>
+        </div>
+
+        <button
+          id="checkoutBtn"
+          type="button"
+          onclick="openCheckoutScreen()"
+          disabled
+          class="w-full py-3.5 rounded-2xl bg-[#0A0A0C] hover:bg-rose-600 disabled:bg-zinc-300 disabled:cursor-not-allowed text-white font-bold text-sm transition-colors"
+        >
+          Przejdź do zamówienia
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Modal Statusy zamówień klienta -->
+  <div id="ordersModalOverlay" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+    <div onclick="closeOrdersModal()" class="fixed inset-0 bg-black/65 backdrop-blur-xs"></div>
+    <div class="relative z-10 w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-6 sm:p-7 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between pb-4 border-b border-zinc-200">
+        <h2 class="text-xl font-black text-zinc-900">Statusy zamówień</h2>
+        <button type="button" onclick="closeOrdersModal()" class="p-2 rounded-xl text-zinc-400 hover:text-zinc-800 hover:bg-zinc-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="ordersHistoryList" class="flex-1 overflow-y-auto py-4 space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-[70] pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div class="px-4 py-3 rounded-2xl bg-[#0A0A0C] text-white text-sm font-semibold shadow-xl border border-white/10 flex items-center gap-2.5">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toastMessage">Gotowe</span>
+    </div>
+  </div>
+
+  <!-- Firebase Auth + Cloud Firestore: wyłącznie baza danych Firebase (bez localStorage) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      sendEmailVerification,
+      updateProfile,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCBWlhTi1hcxxcQAjNQOxhQ_tUitaVCQDM",
+      authDomain: "sklep-angel-kicks-7ffbf.firebaseapp.com",
+      projectId: "sklep-angel-kicks-7ffbf",
+      storageBucket: "sklep-angel-kicks-7ffbf.firebasestorage.app",
+      messagingSenderId: "54578921031",
+      appId: "1:54578921031:web:290fd4803fbe9041063b62"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const storeDocRef = doc(db, "angel_kicks_store", "main");
+
+    let bypassNextAuthChange = false;
+
+    window.angelFirebaseStore = {
+      db,
+      saveStoreSnapshot: async (payload) => {
+        await setDoc(storeDocRef, {
+          ...payload,
+          updatedAt: Date.now()
+        }, { merge: true });
+      },
+      loadStoreSnapshot: async () => {
+        const snap = await getDoc(storeDocRef);
+        return snap.exists() ? snap.data() : null;
+      },
+      subscribeToStoreSnapshot: (onRemoteUpdate) => {
+        return onSnapshot(storeDocRef, (snap) => {
+          if (snap.exists() && typeof onRemoteUpdate === "function") {
+            onRemoteUpdate(snap.data());
+          }
+        }, (err) => {
+          console.warn("Firestore snapshot listener:", err);
+        });
+      },
+      saveUserWorkspace: async (uid, workspacePayload) => {
+        if (!uid) return;
+        const userRef = doc(db, "angel_kicks_users", uid);
+        await setDoc(userRef, {
+          ...workspacePayload,
+          updatedAt: Date.now()
+        }, { merge: true });
+      },
+      loadUserWorkspace: async (uid) => {
+        if (!uid) return null;
+        const userRef = doc(db, "angel_kicks_users", uid);
+        const snap = await getDoc(userRef);
+        return snap.exists() ? snap.data() : null;
+      }
+    };
+
+    window.angelFirebaseAuth = {
+      auth,
+      registerWithEmail: async (name, email, password) => {
+        bypassNextAuthChange = true;
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        if (name && cred.user) {
+          await updateProfile(cred.user, { displayName: name });
+        }
+        if (cred.user) {
+          await sendEmailVerification(cred.user);
+        }
+        await signOut(auth);
+        bypassNextAuthChange = false;
+        return cred.user;
+      },
+      loginWithEmail: async (email, password) => {
+        bypassNextAuthChange = true;
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        if (!cred.user.emailVerified) {
+          await sendEmailVerification(cred.user);
+          await signOut(auth);
+          bypassNextAuthChange = false;
+          const err = new Error("Email not verified");
+          err.code = "auth/email-not-verified";
+          err.unverifiedEmail = cred.user.email;
+          throw err;
+        }
+        bypassNextAuthChange = false;
+        if (typeof window.handleAuthStateChange === "function") {
+          window.handleAuthStateChange(cred.user);
+        }
+        return cred.user;
+      },
+      updateUserDisplayName: async (newName) => {
+        if (auth.currentUser) {
+          await updateProfile(auth.currentUser, { displayName: newName });
+          await auth.currentUser.reload();
+          if (typeof window.handleAuthStateChange === "function") {
+            window.handleAuthStateChange(auth.currentUser);
+          }
+        }
+      },
+      resendVerificationForCredentials: async (email, password) => {
+        bypassNextAuthChange = true;
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        if (!cred.user.emailVerified) {
+          await sendEmailVerification(cred.user);
+        }
+        await signOut(auth);
+        bypassNextAuthChange = false;
+      },
+      logoutUser: async () => {
+        await signOut(auth);
+        if (typeof window.handleAuthStateChange === "function") {
+          window.handleAuthStateChange(null);
+        }
+      }
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (bypassNextAuthChange) return;
+      if (user && !user.emailVerified) {
+        await signOut(auth);
+        if (typeof window.handleAuthStateChange === "function") {
+          window.handleAuthStateChange(null);
+        }
+        return;
+      }
+      if (typeof window.handleAuthStateChange === "function") {
+        window.handleAuthStateChange(user);
+      }
+    });
+  </script>
+
+  <script src="script.js"></script>
+</body>
+</html>
