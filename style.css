@@ -4,7 +4,7 @@
 
 html {
   scroll-behavior: smooth;
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 body {
@@ -38,6 +38,14 @@ body {
 
 .drawer-panel {
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#categoryPillsBar {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .no-scrollbar::-webkit-scrollbar {
