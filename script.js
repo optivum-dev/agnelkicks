@@ -3,10 +3,10 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const COOKIE_CONSENT_NAME = 'ak_cookie_consent';
 
 const CLEAN_DOC_SLUGS = {
-  'polityka-prywatnosci': 'polityka-prywatnosci.html',
-  'regulamin': 'regulamin.html',
-  'rodo': 'rodo.html',
-  'polityka-zwrotow': 'polityka-zwrotow.html'
+  'polityka-prywatnosci': 'polityka-prywatnosci',
+  'regulamin': 'regulamin',
+  'rodo': 'rodo',
+  'polityka-zwrotow': 'polityka-zwrotow'
 };
 
 const BANNER_THEMES = {
@@ -83,7 +83,7 @@ function readBrowserCookie(name) {
 function writeBrowserCookie(name, value, days = 180) {
   const maxAge = Math.max(0, Math.floor(days * 86400));
   const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
-  const basePath = getStoreBasePath() || '/';
+  const basePath = getStoreBasePath() || '/angelkicks';
   document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; Max-Age=${maxAge}; Path=${basePath}; SameSite=Lax${secureFlag}`;
 }
 
@@ -118,23 +118,24 @@ function acceptCookiesConsent(mode) {
 
 function getStoreBasePath() {
   const path = window.location.pathname || '/';
-  const docFiles = Object.values(CLEAN_DOC_SLUGS);
-  const matchedFile = docFiles.find((file) => path.endsWith(`/${file}`));
-  if (matchedFile) {
-    return path.slice(0, -matchedFile.length);
-  }
+  const docSlugs = Object.keys(CLEAN_DOC_SLUGS);
 
-  const cleanSlugs = Object.keys(CLEAN_DOC_SLUGS);
-  for (const slug of cleanSlugs) {
+  for (const slug of docSlugs) {
     if (path.endsWith(`/${slug}/`)) {
-      return path.slice(0, -(slug.length + 1));
+      const prefix = path.slice(0, -(slug.length + 2));
+      return prefix || '/angelkicks';
     }
     if (path.endsWith(`/${slug}`)) {
-      return path.slice(0, -slug.length);
+      const prefix = path.slice(0, -(slug.length + 1));
+      return prefix || '/angelkicks';
     }
   }
 
-  return path.endsWith('/') ? path : path.replace(/[^/]*$/, '');
+  const trimmed = path.replace(/\/+$/, '');
+  if (!trimmed || trimmed === '') {
+    return '/angelkicks';
+  }
+  return trimmed;
 }
 
 function getStoreHomeUrl() {
@@ -144,15 +145,16 @@ function getStoreHomeUrl() {
 function navigateCleanPage(cleanSlug, event) {
   if (event) event.preventDefault();
   const normalized = String(cleanSlug || '').replace(/^\/+|(\.html)$/gi, '').trim();
-  const targetFile = CLEAN_DOC_SLUGS[normalized];
-  if (!targetFile) return;
+  const targetSlug = CLEAN_DOC_SLUGS[normalized];
+  if (!targetSlug) return;
 
   const basePath = getStoreBasePath();
+  const targetPath = `${basePath}/${targetSlug}`.replace(/\/{2,}/g, '/');
   try {
-    history.pushState({ docSlug: normalized }, '', `${basePath}${normalized}`);
+    history.pushState({ docSlug: targetSlug }, '', targetPath);
   } catch (_) {}
 
-  window.location.assign(`${window.location.origin}${basePath}${targetFile}`);
+  window.location.assign(`${window.location.origin}${targetPath}`);
 }
 
 /* ==================== SLUGI / HASH ==================== */
@@ -267,6 +269,8 @@ function renderCategoriesUI() {
     const base = getCategoryLabel(state.category);
     heading.textContent = state.wishlistOnly ? `${base} — Ulubione` : base;
   }
+
+  renderAdminCategoriesList();
 }
 
 function startEditCategory(slug) {
@@ -1204,6 +1208,7 @@ function refreshAllViewsFromState() {
 
   renderTopBanners();
   renderCategoriesUI();
+  renderAdminCategoriesList();
   updateOrdersBadge();
   renderProductsGrid();
   updateCartUI();
@@ -1253,6 +1258,8 @@ function applyCategoriesFromCollection(items) {
   isApplyingRemoteFirestore = true;
   CATEGORIES = (items || []).map(normalizeCategoryDoc).filter(Boolean);
   isApplyingRemoteFirestore = false;
+  renderCategoriesUI();
+  renderAdminCategoriesList();
   scheduleViewRefresh();
 }
 
@@ -1424,12 +1431,20 @@ function openAllCatalogScreen(event) {
   state.activeProductId = null;
   state.category = 'all';
   state.wishlistOnly = false;
+
   const basePath = getStoreBasePath();
-  if (window.location.hash || window.location.pathname !== basePath) {
-    try {
-      history.replaceState(null, '', basePath + window.location.search);
-    } catch (_) {}
+  const targetUrl = `${basePath}${window.location.search}`;
+  try {
+    history.replaceState(null, '', targetUrl);
+  } catch (_) {}
+
+  const currentPathNoSlash = (window.location.pathname || '').replace(/\/+$/, '');
+  const basePathNoSlash = basePath.replace(/\/+$/, '');
+  if (currentPathNoSlash !== basePathNoSlash) {
+    window.location.assign(`${window.location.origin}${basePath}`);
+    return;
   }
+
   setActiveScreen('catalog');
   renderCategoriesUI();
   updateWishlistButtonUI();
@@ -1524,6 +1539,9 @@ function switchAdminTab(tab) {
         : 'py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all';
   });
 
+  if (tab === 'category') {
+    renderAdminCategoriesList();
+  }
   if (tab === 'promo') {
     renderPromoScopeInputs();
     renderAdminPromoCodesList();
@@ -3270,14 +3288,17 @@ function syncClientOrdersScreen() {
 
 function handleHashNavigation() {
   const cleanPath = String(window.location.pathname || '')
-    .replace(/^\/+|(\.html)$/gi, '')
+    .replace(/\/+$/, '')
     .split('/')
     .pop()
     .trim();
 
   if (cleanPath && CLEAN_DOC_SLUGS[cleanPath]) {
     const basePath = getStoreBasePath();
-    window.location.replace(`${window.location.origin}${basePath}${CLEAN_DOC_SLUGS[cleanPath]}`);
+    const targetPath = `${basePath}/${CLEAN_DOC_SLUGS[cleanPath]}`.replace(/\/{2,}/g, '/');
+    if (window.location.pathname !== targetPath) {
+      window.location.replace(`${window.location.origin}${targetPath}`);
+    }
     return;
   }
 
