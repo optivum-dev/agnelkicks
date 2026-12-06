@@ -83,7 +83,8 @@ function readBrowserCookie(name) {
 function writeBrowserCookie(name, value, days = 180) {
   const maxAge = Math.max(0, Math.floor(days * 86400));
   const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; Max-Age=${maxAge}; Path=/; SameSite=Lax${secureFlag}`;
+  const basePath = getStoreBasePath() || '/';
+  document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; Max-Age=${maxAge}; Path=${basePath}; SameSite=Lax${secureFlag}`;
 }
 
 function loadBrowserCookieConsent() {
@@ -113,7 +114,32 @@ function acceptCookiesConsent(mode) {
   );
 }
 
-/* ==================== PRZEKIEROWANIA BEZ KOŃCÓWEK .HTML ==================== */
+/* ==================== PRZEKIEROWANIA W OBRĘBIE KATALOGU SKLEPU ==================== */
+
+function getStoreBasePath() {
+  const path = window.location.pathname || '/';
+  const docFiles = Object.values(CLEAN_DOC_SLUGS);
+  const matchedFile = docFiles.find((file) => path.endsWith(`/${file}`));
+  if (matchedFile) {
+    return path.slice(0, -matchedFile.length);
+  }
+
+  const cleanSlugs = Object.keys(CLEAN_DOC_SLUGS);
+  for (const slug of cleanSlugs) {
+    if (path.endsWith(`/${slug}/`)) {
+      return path.slice(0, -(slug.length + 1));
+    }
+    if (path.endsWith(`/${slug}`)) {
+      return path.slice(0, -slug.length);
+    }
+  }
+
+  return path.endsWith('/') ? path : path.replace(/[^/]*$/, '');
+}
+
+function getStoreHomeUrl() {
+  return `${window.location.origin}${getStoreBasePath()}`;
+}
 
 function navigateCleanPage(cleanSlug, event) {
   if (event) event.preventDefault();
@@ -121,11 +147,12 @@ function navigateCleanPage(cleanSlug, event) {
   const targetFile = CLEAN_DOC_SLUGS[normalized];
   if (!targetFile) return;
 
+  const basePath = getStoreBasePath();
   try {
-    history.pushState({ docSlug: normalized }, '', `/${normalized}`);
+    history.pushState({ docSlug: normalized }, '', `${basePath}${normalized}`);
   } catch (_) {}
 
-  window.location.href = targetFile;
+  window.location.assign(`${window.location.origin}${basePath}${targetFile}`);
 }
 
 /* ==================== SLUGI / HASH ==================== */
@@ -152,7 +179,7 @@ function normalizeCategoryDoc(item) {
   }
   if (!item || typeof item !== 'object') return null;
 
-  const rawName = item.name ?? item.title ?? item.label ?? item.categoryName ?? '';
+  const rawName = item.name ?? item.title ?? item.label ?? item.categoryName ?? item.id ?? item._docId ?? '';
   const name = String(rawName).trim();
   const rawSlug = item.slug ?? item.id ?? item._docId ?? slugifyText(name);
   const slug = slugifyText(rawSlug) || slugifyText(name);
@@ -1359,26 +1386,26 @@ async function initFirebaseStoreSync() {
 
     refreshAllViewsFromState();
     handleHashNavigation();
-
-    window.angelFirebaseStore.subscribeToCollections({
-      onProducts: applyProductsFromCollection,
-      onCategories: applyCategoriesFromCollection,
-      onPromos: applyPromosFromCollection,
-      onCarriers: applyCarriersFromCollection,
-      onBanners: applyBannersFromCollection,
-      onAdmins: applyAdminsFromCollection,
-      onOrders: applyOrdersFromCollection,
-      onProfileNames: (map) => {
-        isApplyingRemoteFirestore = true;
-        PROFILE_NAMES = map || {};
-        isApplyingRemoteFirestore = false;
-        scheduleViewRefresh();
-      }
-    });
   } catch (err) {
-    console.error('Synchronizacja z kolekcjami Firestore:', err);
-    showToast('Nie udało się połączyć z bazą Firestore');
+    isApplyingRemoteFirestore = false;
+    console.error('Synchronizacja początkowa z kolekcjami Firestore:', err);
   }
+
+  window.angelFirebaseStore.subscribeToCollections({
+    onProducts: applyProductsFromCollection,
+    onCategories: applyCategoriesFromCollection,
+    onPromos: applyPromosFromCollection,
+    onCarriers: applyCarriersFromCollection,
+    onBanners: applyBannersFromCollection,
+    onAdmins: applyAdminsFromCollection,
+    onOrders: applyOrdersFromCollection,
+    onProfileNames: (map) => {
+      isApplyingRemoteFirestore = true;
+      PROFILE_NAMES = map || {};
+      isApplyingRemoteFirestore = false;
+      scheduleViewRefresh();
+    }
+  });
 }
 
 /* ==================== EKRANY APLIKACJI I HASHE ==================== */
@@ -1397,8 +1424,11 @@ function openAllCatalogScreen(event) {
   state.activeProductId = null;
   state.category = 'all';
   state.wishlistOnly = false;
-  if (window.location.hash) {
-    history.replaceState(null, '', window.location.pathname + window.location.search);
+  const basePath = getStoreBasePath();
+  if (window.location.hash || window.location.pathname !== basePath) {
+    try {
+      history.replaceState(null, '', basePath + window.location.search);
+    } catch (_) {}
   }
   setActiveScreen('catalog');
   renderCategoriesUI();
@@ -3239,9 +3269,15 @@ function syncClientOrdersScreen() {
 /* ==================== OBSŁUGA HASHA I ŚCIEŻEK BEZ .HTML ==================== */
 
 function handleHashNavigation() {
-  const cleanPath = String(window.location.pathname || '').replace(/^\/+|(\.html)$/gi, '').trim();
+  const cleanPath = String(window.location.pathname || '')
+    .replace(/^\/+|(\.html)$/gi, '')
+    .split('/')
+    .pop()
+    .trim();
+
   if (cleanPath && CLEAN_DOC_SLUGS[cleanPath]) {
-    window.location.replace(CLEAN_DOC_SLUGS[cleanPath]);
+    const basePath = getStoreBasePath();
+    window.location.replace(`${window.location.origin}${basePath}${CLEAN_DOC_SLUGS[cleanPath]}`);
     return;
   }
 
