@@ -42,7 +42,6 @@ let editingCarrierId = null;
 let editingBannerId = null;
 let editingAdminEmail = null;
 let isApplyingRemoteFirestore = false;
-let renderScheduled = false;
 
 const state = {
   view: 'catalog',
@@ -66,6 +65,16 @@ const state = {
   adminTab: 'product'
 };
 
+function exposeDebugState() {
+  window.CATEGORIES = CATEGORIES;
+  window.PRODUCTS = PRODUCTS;
+  window.CARRIERS = CARRIERS;
+  window.PROMO_CODES = PROMO_CODES;
+  window.BANNERS = BANNERS;
+  window.ADMIN_EMAILS = ADMIN_EMAILS;
+  window.state = state;
+}
+
 /* ==================== PLIKI COOKIES WYŁĄCZNIE W PRZEGLĄDARCE ==================== */
 
 function readBrowserCookie(name) {
@@ -83,7 +92,7 @@ function readBrowserCookie(name) {
 function writeBrowserCookie(name, value, days = 180) {
   const maxAge = Math.max(0, Math.floor(days * 86400));
   const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
-  const basePath = getStoreBasePath() || '/angelkicks';
+  const basePath = getStoreBasePath() || '/';
   document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; Max-Age=${maxAge}; Path=${basePath}; SameSite=Lax${secureFlag}`;
 }
 
@@ -122,24 +131,14 @@ function getStoreBasePath() {
 
   for (const slug of docSlugs) {
     if (path.endsWith(`/${slug}/`)) {
-      const prefix = path.slice(0, -(slug.length + 2));
-      return prefix || '/angelkicks';
+      return path.slice(0, -(slug.length + 2)) || '/';
     }
     if (path.endsWith(`/${slug}`)) {
-      const prefix = path.slice(0, -(slug.length + 1));
-      return prefix || '/angelkicks';
+      return path.slice(0, -(slug.length + 1)) || '/';
     }
   }
 
-  const trimmed = path.replace(/\/+$/, '');
-  if (!trimmed || trimmed === '') {
-    return '/angelkicks';
-  }
-  return trimmed;
-}
-
-function getStoreHomeUrl() {
-  return `${window.location.origin}${getStoreBasePath()}`;
+  return path.replace(/\/+$/, '') || '/';
 }
 
 function navigateCleanPage(cleanSlug, event) {
@@ -157,7 +156,7 @@ function navigateCleanPage(cleanSlug, event) {
   window.location.assign(`${window.location.origin}${targetPath}`);
 }
 
-/* ==================== SLUGI / HASH ==================== */
+/* ==================== SLUGI / NORMALIZACJA DANYCH ==================== */
 
 function slugifyText(str) {
   return String(str || '')
@@ -173,29 +172,53 @@ function getProductSlug(product) {
   return slugifyText(product?.name) || product?.id || '';
 }
 
-function normalizeCategoryDoc(item) {
+function sanitizeCategoryItem(item) {
   if (typeof item === 'string') {
     const name = item.trim();
-    const slug = slugifyText(name);
-    return slug && name ? { slug, name } : null;
+    const slug = slugifyText(name) || 'kategoria';
+    return name ? { slug, name } : null;
   }
   if (!item || typeof item !== 'object') return null;
 
-  const rawName = item.name ?? item.title ?? item.label ?? item.categoryName ?? item.id ?? item._docId ?? '';
+  const rawName =
+    item.name ?? item.label ?? item.title ?? item.categoryName ?? item.category ?? item.slug ?? item.id ?? item._docId ?? '';
   const name = String(rawName).trim();
-  const rawSlug = item.slug ?? item.id ?? item._docId ?? slugifyText(name);
-  const slug = slugifyText(rawSlug) || slugifyText(name);
+  const slug = slugifyText(item.slug || item.id || name || item._docId) || 'kategoria';
 
-  if (!name || !slug) return null;
-  return { slug, name };
+  return {
+    ...item,
+    id: slug,
+    slug,
+    name: name || slug
+  };
+}
+
+function dedupeCategories(list) {
+  const bySlug = new Map();
+  (list || []).forEach((raw) => {
+    const item = sanitizeCategoryItem(raw);
+    if (!item) return;
+    if (!bySlug.has(item.slug)) {
+      bySlug.set(item.slug, item);
+    } else {
+      const prev = bySlug.get(item.slug);
+      bySlug.set(item.slug, {
+        ...prev,
+        ...item,
+        name: item.name || prev.name
+      });
+    }
+  });
+  return Array.from(bySlug.values());
 }
 
 /* ==================== KATEGORIE PRODUKTÓW ==================== */
 
 function getCategoryLabel(slug) {
   if (!slug || slug === 'all') return 'Wszystkie towary';
-  const found = CATEGORIES.find((c) => c.slug === slug);
-  return found ? found.name : 'Kategoria';
+  const cleanSlug = slugifyText(slug) || String(slug);
+  const found = CATEGORIES.find((c) => c.slug === cleanSlug || c.slug === slug);
+  return found ? found.name : String(slug);
 }
 
 function renderCategoriesUI() {
@@ -244,6 +267,8 @@ function renderCategoriesUI() {
       ).join('');
       if (currentVal && CATEGORIES.some((c) => c.slug === currentVal)) {
         selectEl.value = currentVal;
+      } else {
+        selectEl.value = CATEGORIES[0].slug;
       }
     }
   }
@@ -295,76 +320,70 @@ function cancelEditCategory() {
 
 async function handleAdminSaveCategory(event) {
   event.preventDefault();
-  if (!isCurrentUserAdmin()) {
-    showToast('Tylko administrator może zarządzać kategoriami');
-    return;
-  }
-
   const inp = document.getElementById('newCategoryNameInput');
   const name = (inp?.value || '').trim();
-  const slug = slugifyText(name);
-  if (!name || !slug) {
+  const slug = slugifyText(name) || 'kategoria';
+  if (!name) {
     showToast('Podaj poprawną nazwę kategorii');
     return;
   }
 
-  if (editingCategorySlug) {
-    const oldSlug = editingCategorySlug;
-    if (CATEGORIES.some((c) => c.slug !== oldSlug && (c.slug === slug || c.name.toLowerCase() === name.toLowerCase()))) {
-      showToast('Kategoria o takiej nazwie już istnieje');
+  try {
+    if (editingCategorySlug) {
+      const oldSlug = editingCategorySlug;
+      const updatedCat = { slug, name };
+      CATEGORIES = dedupeCategories(CATEGORIES.map((c) => (c.slug === oldSlug ? updatedCat : c)));
+
+      if (oldSlug !== slug && window.angelFirebaseStore?.deleteCategory) {
+        await window.angelFirebaseStore.deleteCategory(oldSlug);
+      }
+      if (window.angelFirebaseStore?.saveCategory) {
+        await window.angelFirebaseStore.saveCategory(updatedCat);
+      }
+
+      const affectedProducts = PRODUCTS.filter((p) => p.category === oldSlug);
+      PRODUCTS = PRODUCTS.map((p) => (p.category === oldSlug ? { ...p, category: slug } : p));
+      for (const prod of affectedProducts) {
+        await window.angelFirebaseStore?.saveProduct?.({ ...prod, category: slug });
+      }
+
+      if (state.category === oldSlug) state.category = slug;
+      if (state.adminProductCategory === oldSlug) state.adminProductCategory = slug;
+      cancelEditCategory();
+      refreshAllViewsFromState();
+      showToast('Zaktualizowano kategorię w bazie');
       return;
     }
-    const updatedCat = { slug, name };
-    CATEGORIES = CATEGORIES.map((c) => (c.slug === oldSlug ? updatedCat : c));
-    if (oldSlug !== slug && window.angelFirebaseStore?.deleteCategory) {
-      await window.angelFirebaseStore.deleteCategory(oldSlug).catch(() => {});
-    }
+
+    const newCat = { slug, name };
+    CATEGORIES = dedupeCategories([...CATEGORIES, newCat]);
     if (window.angelFirebaseStore?.saveCategory) {
-      await window.angelFirebaseStore.saveCategory(updatedCat);
+      await window.angelFirebaseStore.saveCategory(newCat);
     }
-
-    const affectedProducts = PRODUCTS.filter((p) => p.category === oldSlug);
-    PRODUCTS = PRODUCTS.map((p) =>
-      p.category === oldSlug ? { ...p, category: slug, categoryLabel: name } : p
-    );
-    for (const prod of affectedProducts) {
-      await window.angelFirebaseStore?.saveProduct?.({ ...prod, category: slug, categoryLabel: name });
-    }
-
-    if (state.category === oldSlug) state.category = slug;
-    if (state.adminProductCategory === oldSlug) state.adminProductCategory = slug;
     cancelEditCategory();
-    scheduleViewRefresh();
-    showToast('Zaktualizowano kategorię w kolekcji categories');
-    return;
+    refreshAllViewsFromState();
+    showToast(`Dodano kategorię: ${name}`);
+  } catch (err) {
+    console.error('Błąd zapisu kategorii:', err);
+    showToast('Błąd zapisu kategorii do bazy');
   }
-
-  if (CATEGORIES.some((c) => c.slug === slug || c.name.toLowerCase() === name.toLowerCase())) {
-    showToast('Taka kategoria już istnieje');
-    return;
-  }
-
-  const newCat = { slug, name };
-  CATEGORIES.push(newCat);
-  if (window.angelFirebaseStore?.saveCategory) {
-    await window.angelFirebaseStore.saveCategory(newCat);
-  }
-  cancelEditCategory();
-  scheduleViewRefresh();
-  showToast(`Dodano kategorię do kolekcji categories: ${name}`);
 }
 
 async function deleteCategoryBySlug(slug) {
-  if (!isCurrentUserAdmin()) return;
-  if (editingCategorySlug === slug) cancelEditCategory();
-  CATEGORIES = CATEGORIES.filter((c) => c.slug !== slug);
-  if (window.angelFirebaseStore?.deleteCategory) {
-    await window.angelFirebaseStore.deleteCategory(slug);
+  try {
+    if (editingCategorySlug === slug) cancelEditCategory();
+    CATEGORIES = CATEGORIES.filter((c) => c.slug !== slug);
+    if (window.angelFirebaseStore?.deleteCategory) {
+      await window.angelFirebaseStore.deleteCategory(slug);
+    }
+    if (state.category === slug) state.category = 'all';
+    if (state.adminProductCategory === slug) state.adminProductCategory = 'all';
+    refreshAllViewsFromState();
+    showToast('Usunięto kategorię');
+  } catch (err) {
+    console.error('Błąd usuwania kategorii:', err);
+    showToast('Błąd usuwania kategorii z bazy');
   }
-  if (state.category === slug) state.category = 'all';
-  if (state.adminProductCategory === slug) state.adminProductCategory = 'all';
-  scheduleViewRefresh();
-  showToast('Usunięto kategorię');
 }
 
 function renderAdminCategoriesList() {
@@ -379,8 +398,11 @@ function renderAdminCategoriesList() {
   listEl.innerHTML = CATEGORIES.map(
     (c) => `
     <div class="p-3 rounded-xl border border-zinc-200 bg-white flex items-center justify-between gap-2 text-xs">
-      <span class="font-bold text-zinc-900">${escapeXml(c.name)}</span>
-      <div class="flex items-center gap-1.5">
+      <div class="min-w-0">
+        <span class="font-bold text-zinc-900">${escapeXml(c.name)}</span>
+        <span class="text-[11px] text-zinc-400 ml-2">(${escapeXml(c.slug)})</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
         <button type="button" onclick="startEditCategory('${escapeXml(c.slug)}')" class="px-2.5 py-1 rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-50 font-bold">
           Edytuj
         </button>
@@ -397,13 +419,9 @@ function renderAdminCategoriesList() {
 
 function renderPromoScopeInputs(selectedPromo = null) {
   const scopeType = document.getElementById('promoScopeTypeField')?.value || 'single';
-  const singleBox = document.getElementById('promoScopeSingleBox');
-  const multipleBox = document.getElementById('promoScopeMultipleBox');
-  const categoryBox = document.getElementById('promoScopeCategoryBox');
-
-  singleBox?.classList.toggle('hidden', scopeType !== 'single');
-  multipleBox?.classList.toggle('hidden', scopeType !== 'multiple');
-  categoryBox?.classList.toggle('hidden', scopeType !== 'category');
+  document.getElementById('promoScopeSingleBox')?.classList.toggle('hidden', scopeType !== 'single');
+  document.getElementById('promoScopeMultipleBox')?.classList.toggle('hidden', scopeType !== 'multiple');
+  document.getElementById('promoScopeCategoryBox')?.classList.toggle('hidden', scopeType !== 'category');
 
   const singleSel = document.getElementById('promoSingleProductSelect');
   if (singleSel) {
@@ -411,9 +429,7 @@ function renderPromoScopeInputs(selectedPromo = null) {
       PRODUCTS.length === 0
         ? `<option value="">Brak towarów</option>`
         : PRODUCTS.map((p) => `<option value="${escapeXml(p.id)}">${escapeXml(p.name)}</option>`).join('');
-    if (selectedPromo?.productIds?.[0]) {
-      singleSel.value = selectedPromo.productIds[0];
-    }
+    if (selectedPromo?.productIds?.[0]) singleSel.value = selectedPromo.productIds[0];
   }
 
   const multiBox = document.getElementById('promoMultipleProductsCheckboxes');
@@ -438,9 +454,7 @@ function renderPromoScopeInputs(selectedPromo = null) {
       CATEGORIES.length === 0
         ? `<option value="">Brak kategorii</option>`
         : CATEGORIES.map((c) => `<option value="${escapeXml(c.slug)}">${escapeXml(c.name)}</option>`).join('');
-    if (selectedPromo?.categorySlug) {
-      catSel.value = selectedPromo.categorySlug;
-    }
+    if (selectedPromo?.categorySlug) catSel.value = selectedPromo.categorySlug;
   }
 }
 
@@ -471,13 +485,10 @@ function cancelEditPromo() {
 
 async function handleAdminSavePromoCode(event) {
   event.preventDefault();
-  if (!isCurrentUserAdmin()) return;
-
   const code = (document.getElementById('promoCodeField')?.value || '').trim().toUpperCase();
   const discountType = document.getElementById('promoDiscountTypeField')?.value || 'percent';
   const value = Math.max(1, Number(document.getElementById('promoDiscountValueField')?.value || 0));
   const scopeType = document.getElementById('promoScopeTypeField')?.value || 'single';
-
   if (!code) return;
 
   let productIds = [];
@@ -504,41 +515,35 @@ async function handleAdminSavePromoCode(event) {
     }
   }
 
-  const conflict = PROMO_CODES.some((p) => p.code === code && (!editingPromoCode || p.code !== editingPromoCode));
-  if (conflict) {
-    showToast('Taki kod rabatowy już istnieje');
-    return;
+  try {
+    const prevCode = editingPromoCode;
+    const newEntry = { code, discountType, value, scopeType, productIds, categorySlug };
+    PROMO_CODES = prevCode
+      ? PROMO_CODES.map((p) => (p.code === prevCode ? newEntry : p))
+      : [newEntry, ...PROMO_CODES.filter((p) => p.code !== code)];
+    if (prevCode && state.promoCode === prevCode) state.promoCode = code;
+
+    await window.angelFirebaseStore?.savePromo?.(newEntry, prevCode);
+    cancelEditPromo();
+    refreshAllViewsFromState();
+    showToast(`Zapisano kod rabatowy ${code}`);
+  } catch (err) {
+    console.error('Błąd zapisu kodu rabatowego:', err);
+    showToast('Błąd zapisu kodu rabatowego');
   }
-
-  const prevCode = editingPromoCode;
-  const newEntry = { code, discountType, value, scopeType, productIds, categorySlug };
-
-  if (prevCode) {
-    PROMO_CODES = PROMO_CODES.map((p) => (p.code === prevCode ? newEntry : p));
-    if (state.promoCode === prevCode) state.promoCode = code;
-  } else {
-    PROMO_CODES.unshift(newEntry);
-  }
-
-  if (window.angelFirebaseStore?.savePromo) {
-    await window.angelFirebaseStore.savePromo(newEntry, prevCode);
-  }
-
-  cancelEditPromo();
-  scheduleViewRefresh();
-  showToast(`Zapisano kod rabatowy ${code} w kolekcji promos`);
 }
 
 async function deletePromoCodeByAdmin(code) {
-  if (!isCurrentUserAdmin()) return;
-  if (editingPromoCode === code) cancelEditPromo();
-  PROMO_CODES = PROMO_CODES.filter((p) => p.code !== code);
-  if (window.angelFirebaseStore?.deletePromo) {
-    await window.angelFirebaseStore.deletePromo(code);
+  try {
+    if (editingPromoCode === code) cancelEditPromo();
+    PROMO_CODES = PROMO_CODES.filter((p) => p.code !== code);
+    await window.angelFirebaseStore?.deletePromo?.(code);
+    if (state.promoCode === code) state.promoCode = null;
+    refreshAllViewsFromState();
+    showToast('Usunięto kod rabatowy');
+  } catch (err) {
+    console.error('Błąd usuwania kodu rabatowego:', err);
   }
-  if (state.promoCode === code) state.promoCode = null;
-  scheduleViewRefresh();
-  showToast('Usunięto kod rabatowy');
 }
 
 function describePromoScope(promo) {
@@ -548,9 +553,7 @@ function describePromoScope(promo) {
     return `1 towar: ${p ? p.name : promo.productIds?.[0] || ''}`;
   }
   if (promo.scopeType === 'multiple') {
-    const names = (promo.productIds || [])
-      .map((id) => PRODUCTS.find((item) => item.id === id)?.name)
-      .filter(Boolean);
+    const names = (promo.productIds || []).map((id) => PRODUCTS.find((item) => item.id === id)?.name).filter(Boolean);
     return `Kilka towarów (${names.length}): ${names.join(', ')}`;
   }
   return `Kategoria: ${getCategoryLabel(promo.categorySlug)}`;
@@ -586,7 +589,7 @@ function renderAdminPromoCodesList() {
   }).join('');
 }
 
-/* ==================== PRZEWOŹNICY DODAWANI PRZEZ ADMINISTRATORA ==================== */
+/* ==================== PRZEWOŹNICY ==================== */
 
 function startEditCarrier(carrierId) {
   const c = CARRIERS.find((item) => item.id === carrierId);
@@ -616,8 +619,6 @@ function cancelEditCarrier() {
 
 async function handleAdminSaveCarrier(event) {
   event.preventDefault();
-  if (!isCurrentUserAdmin()) return;
-
   const name = (document.getElementById('carrierNameInput')?.value || '').trim();
   const lockerFee = Math.max(0, Number(document.getElementById('carrierLockerFeeInput')?.value || 0));
   const courierFee = Math.max(0, Number(document.getElementById('carrierCourierFeeInput')?.value || 0));
@@ -630,49 +631,30 @@ async function handleAdminSaveCarrier(event) {
     return;
   }
 
-  let carrierObj;
-  if (editingCarrierId) {
-    carrierObj = {
-      id: editingCarrierId,
-      name,
-      lockerFee,
-      courierFee,
-      supportsLocker,
-      supportsCourier
-    };
-    CARRIERS = CARRIERS.map((c) => (c.id === editingCarrierId ? carrierObj : c));
-  } else {
-    carrierObj = {
-      id: `carrier-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      name,
-      lockerFee,
-      courierFee,
-      supportsLocker,
-      supportsCourier
-    };
-    CARRIERS.push(carrierObj);
+  try {
+    const id = editingCarrierId || `carrier-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const carrierObj = { id, name, lockerFee, courierFee, supportsLocker, supportsCourier };
+    CARRIERS = editingCarrierId ? CARRIERS.map((c) => (c.id === editingCarrierId ? carrierObj : c)) : [...CARRIERS, carrierObj];
+    await window.angelFirebaseStore?.saveCarrier?.(carrierObj);
+    cancelEditCarrier();
+    refreshAllViewsFromState();
+    showToast('Zapisano przewoźnika');
+  } catch (err) {
+    console.error('Błąd zapisu przewoźnika:', err);
+    showToast('Błąd zapisu przewoźnika');
   }
-
-  if (window.angelFirebaseStore?.saveCarrier) {
-    await window.angelFirebaseStore.saveCarrier(carrierObj);
-  }
-
-  cancelEditCarrier();
-  renderAdminCarriersList();
-  populateCheckoutCarriers();
-  showToast('Zapisano przewoźnika w kolekcji carriers');
 }
 
 async function deleteCarrierById(carrierId) {
-  if (!isCurrentUserAdmin()) return;
-  if (editingCarrierId === carrierId) cancelEditCarrier();
-  CARRIERS = CARRIERS.filter((c) => c.id !== carrierId);
-  if (window.angelFirebaseStore?.deleteCarrier) {
-    await window.angelFirebaseStore.deleteCarrier(carrierId);
+  try {
+    if (editingCarrierId === carrierId) cancelEditCarrier();
+    CARRIERS = CARRIERS.filter((c) => c.id !== carrierId);
+    await window.angelFirebaseStore?.deleteCarrier?.(carrierId);
+    refreshAllViewsFromState();
+    showToast('Usunięto przewoźnika');
+  } catch (err) {
+    console.error('Błąd usuwania przewoźnika:', err);
   }
-  renderAdminCarriersList();
-  populateCheckoutCarriers();
-  showToast('Usunięto przewoźnika');
 }
 
 function renderAdminCarriersList() {
@@ -729,13 +711,8 @@ function populateCheckoutCarriers() {
   if (submitBtn) submitBtn.disabled = false;
 
   const prev = carrierSel.value;
-  carrierSel.innerHTML = CARRIERS.map(
-    (c) => `<option value="${escapeXml(c.id)}">${escapeXml(c.name)}</option>`
-  ).join('');
-  if (prev && CARRIERS.some((c) => c.id === prev)) {
-    carrierSel.value = prev;
-  }
-
+  carrierSel.innerHTML = CARRIERS.map((c) => `<option value="${escapeXml(c.id)}">${escapeXml(c.name)}</option>`).join('');
+  if (prev && CARRIERS.some((c) => c.id === prev)) carrierSel.value = prev;
   syncDeliveryModesForSelectedCarrier();
 }
 
@@ -751,14 +728,11 @@ function syncDeliveryModesForSelectedCarrier() {
 
   const prevMode = modeSel.value;
   modeSel.innerHTML = modes.map((m) => `<option value="${m.value}">${m.label}</option>`).join('');
-  if (prevMode && modes.some((m) => m.value === prevMode)) {
-    modeSel.value = prevMode;
-  }
-
+  if (prevMode && modes.some((m) => m.value === prevMode)) modeSel.value = prevMode;
   handleCarrierOrModeChange();
 }
 
-/* ==================== ROZMIARY DODAWANE PRZEZ ADMINISTRATORA ==================== */
+/* ==================== ROZMIARY ==================== */
 
 function getProductSizeEntries(product) {
   return Array.isArray(product?.sizes) ? product.sizes : [];
@@ -785,18 +759,14 @@ function addCustomAdminSize() {
   const qtyInp = document.getElementById('newSizeQtyInput');
   const label = (labelInp?.value || '').trim();
   const qty = Math.max(0, Math.floor(Number(qtyInp?.value ?? 0)));
-
   if (!label) {
     showToast('Wpisz nazwę lub numer rozmiaru');
     return;
   }
 
   const existing = draftAdminSizes.find((s) => s.label.toLowerCase() === label.toLowerCase());
-  if (existing) {
-    existing.qty = qty;
-  } else {
-    draftAdminSizes.push({ label, qty });
-  }
+  if (existing) existing.qty = qty;
+  else draftAdminSizes.push({ label, qty });
 
   if (labelInp) labelInp.value = '';
   if (qtyInp) qtyInp.value = '';
@@ -816,12 +786,10 @@ function removeDraftAdminSize(idx) {
 function renderDraftAdminSizes() {
   const listEl = document.getElementById('adminCustomSizesList');
   if (!listEl) return;
-
   if (draftAdminSizes.length === 0) {
     listEl.innerHTML = `<div class="text-xs text-zinc-500 py-1">Nie dodano jeszcze żadnego rozmiaru.</div>`;
     return;
   }
-
   listEl.innerHTML = draftAdminSizes
     .map(
       (sz, idx) => `
@@ -837,11 +805,7 @@ function renderDraftAdminSizes() {
             onchange="updateDraftAdminSizeQty(${idx}, this.value)"
             class="w-16 px-2 py-1 rounded-lg border border-zinc-200 text-right font-bold text-zinc-900 focus:border-zinc-900 focus:outline-none"
           />
-          <button
-            type="button"
-            onclick="removeDraftAdminSize(${idx})"
-            class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold"
-          >
+          <button type="button" onclick="removeDraftAdminSize(${idx})" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold">
             Usuń
           </button>
         </div>
@@ -851,7 +815,7 @@ function renderDraftAdminSizes() {
     .join('');
 }
 
-/* ==================== UPRAWNIENIA ADMINISTRATORA ==================== */
+/* ==================== ADMINISTRATORZY ==================== */
 
 function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase();
@@ -860,15 +824,13 @@ function normalizeEmail(email) {
 function isCurrentUserAdmin() {
   if (!state.currentUser || !state.currentUser.emailVerified) return false;
   const email = normalizeEmail(state.currentUser.email);
-  if (!email) return false;
-  return ADMIN_EMAILS.includes(email);
+  return Boolean(email) && ADMIN_EMAILS.includes(email);
 }
 
 async function claimOwnerIfFirstLogin(user) {
   if (!user || !user.emailVerified) return;
   const email = normalizeEmail(user.email);
-  if (!email) return;
-  if (ADMIN_EMAILS.length === 0) {
+  if (email && ADMIN_EMAILS.length === 0) {
     ADMIN_EMAILS = [email];
     await window.angelFirebaseStore?.saveAdminEmail?.(email);
   }
@@ -894,53 +856,59 @@ function cancelEditAdminEmail() {
 
 async function handleAdminSaveEmail(event) {
   event.preventDefault();
-  if (!isCurrentUserAdmin()) return;
-  const inp = document.getElementById('newAdminEmailInput');
-  const clean = normalizeEmail(inp?.value || '');
+  const clean = normalizeEmail(document.getElementById('newAdminEmailInput')?.value || '');
   if (!clean || !clean.includes('@')) return;
 
-  if (editingAdminEmail) {
-    if (ADMIN_EMAILS.some((e) => e !== editingAdminEmail && e === clean)) {
-      showToast('Taki administrator już istnieje');
+  try {
+    if (editingAdminEmail) {
+      const prev = editingAdminEmail;
+      ADMIN_EMAILS = ADMIN_EMAILS.map((e) => (e === prev ? clean : e));
+      await window.angelFirebaseStore?.saveAdminEmail?.(clean, prev);
+      cancelEditAdminEmail();
+      refreshAllViewsFromState();
+      showToast('Zaktualizowano administratora');
       return;
     }
-    const prev = editingAdminEmail;
-    ADMIN_EMAILS = ADMIN_EMAILS.map((e) => (e === prev ? clean : e));
-    await window.angelFirebaseStore?.saveAdminEmail?.(clean, prev);
-    cancelEditAdminEmail();
-    scheduleViewRefresh();
-    showToast('Zaktualizowano administratora');
-    return;
-  }
 
-  if (!ADMIN_EMAILS.includes(clean)) {
-    ADMIN_EMAILS.push(clean);
-    await window.angelFirebaseStore?.saveAdminEmail?.(clean);
+    if (!ADMIN_EMAILS.includes(clean)) {
+      ADMIN_EMAILS.push(clean);
+      await window.angelFirebaseStore?.saveAdminEmail?.(clean);
+    }
+    cancelEditAdminEmail();
+    refreshAllViewsFromState();
+    showToast('Dodano administratora');
+  } catch (err) {
+    console.error('Błąd zapisu administratora:', err);
   }
-  cancelEditAdminEmail();
-  scheduleViewRefresh();
-  showToast('Dodano administratora do kolekcji admins');
 }
 
 async function removeAdminEmail(email) {
-  if (!isCurrentUserAdmin()) return;
   const clean = normalizeEmail(email);
   const currentEmail = normalizeEmail(state.currentUser?.email);
   if (clean === currentEmail) {
     showToast('Nie możesz odebrać uprawnień samemu sobie');
     return;
   }
-  if (editingAdminEmail === clean) cancelEditAdminEmail();
-  ADMIN_EMAILS = ADMIN_EMAILS.filter((e) => e !== clean);
-  await window.angelFirebaseStore?.deleteAdminEmail?.(clean);
-  scheduleViewRefresh();
-  showToast('Usunięto administratora');
+  try {
+    if (editingAdminEmail === clean) cancelEditAdminEmail();
+    ADMIN_EMAILS = ADMIN_EMAILS.filter((e) => e !== clean);
+    await window.angelFirebaseStore?.deleteAdminEmail?.(clean);
+    refreshAllViewsFromState();
+    showToast('Usunięto administratora');
+  } catch (err) {
+    console.error('Błąd usuwania administratora:', err);
+  }
 }
 
 function renderAdminEmailsList() {
   const listEl = document.getElementById('adminEmailsList');
   if (!listEl) return;
   const currentEmail = normalizeEmail(state.currentUser?.email);
+
+  if (ADMIN_EMAILS.length === 0) {
+    listEl.innerHTML = `<div class="p-4 rounded-xl border border-zinc-200 text-xs text-zinc-500 text-center">Brak wpisów w kolekcji administratorów.</div>`;
+    return;
+  }
 
   listEl.innerHTML = ADMIN_EMAILS.map(
     (email) => `
@@ -962,7 +930,7 @@ function renderAdminEmailsList() {
   ).join('');
 }
 
-/* ==================== BANERY SKLEPU ==================== */
+/* ==================== BANERY ==================== */
 
 function renderTopBanners() {
   const container = document.getElementById('topBannersContainer');
@@ -1014,54 +982,49 @@ function cancelEditBanner() {
 
 async function handleAdminSaveBanner(event) {
   event.preventDefault();
-  if (!isCurrentUserAdmin()) {
-    showToast('Brak uprawnień administratora');
-    return;
-  }
-
   const text = document.getElementById('adminBannerText')?.value.trim();
   const code = (document.getElementById('adminBannerCode')?.value || '').trim().toUpperCase();
   const theme = document.getElementById('adminBannerTheme')?.value || 'dark';
   if (!text) return;
 
-  let bannerObj;
-  if (editingBannerId) {
-    const existing = BANNERS.find((b) => b.id === editingBannerId);
-    bannerObj = { ...existing, id: editingBannerId, text, code, theme };
-    BANNERS = BANNERS.map((b) => (b.id === editingBannerId ? bannerObj : b));
-  } else {
-    bannerObj = {
-      id: `banner-${Date.now()}`,
-      text,
-      code,
-      theme,
-      active: true
-    };
-    BANNERS.unshift(bannerObj);
-  }
+  try {
+    let bannerObj;
+    if (editingBannerId) {
+      const existing = BANNERS.find((b) => b.id === editingBannerId);
+      bannerObj = { ...existing, id: editingBannerId, text, code, theme };
+      BANNERS = BANNERS.map((b) => (b.id === editingBannerId ? bannerObj : b));
+    } else {
+      bannerObj = { id: `banner-${Date.now()}`, text, code, theme, active: true };
+      BANNERS = [bannerObj, ...BANNERS];
+    }
 
-  await window.angelFirebaseStore?.saveBanner?.(bannerObj);
-  cancelEditBanner();
-  scheduleViewRefresh();
-  showToast('Zapisano baner w kolekcji banners');
+    await window.angelFirebaseStore?.saveBanner?.(bannerObj);
+    cancelEditBanner();
+    refreshAllViewsFromState();
+    showToast('Zapisano baner');
+  } catch (err) {
+    console.error('Błąd zapisu banera:', err);
+  }
 }
 
 async function toggleBannerActive(bannerId) {
-  if (!isCurrentUserAdmin()) return;
   const b = BANNERS.find((item) => item.id === bannerId);
   if (!b) return;
   b.active = b.active === false ? true : false;
   await window.angelFirebaseStore?.saveBanner?.(b);
-  scheduleViewRefresh();
+  refreshAllViewsFromState();
 }
 
 async function deleteBannerById(bannerId) {
-  if (!isCurrentUserAdmin()) return;
-  if (editingBannerId === bannerId) cancelEditBanner();
-  BANNERS = BANNERS.filter((item) => item.id !== bannerId);
-  await window.angelFirebaseStore?.deleteBanner?.(bannerId);
-  scheduleViewRefresh();
-  showToast('Usunięto baner');
+  try {
+    if (editingBannerId === bannerId) cancelEditBanner();
+    BANNERS = BANNERS.filter((item) => item.id !== bannerId);
+    await window.angelFirebaseStore?.deleteBanner?.(bannerId);
+    refreshAllViewsFromState();
+    showToast('Usunięto baner');
+  } catch (err) {
+    console.error('Błąd usuwania banera:', err);
+  }
 }
 
 function renderAdminBannersList() {
@@ -1100,7 +1063,7 @@ function renderAdminBannersList() {
   }).join('');
 }
 
-/* ==================== CENY, RABAT I AUTOMATYCZNA NAJNIŻSZA CENA Z 30 DNI ==================== */
+/* ==================== CENY, RABAT I NAJNIŻSZA CENA Z 30 DNI ==================== */
 
 function computeProductPricing(basePrice, discountType, discountValue, priceHistory = []) {
   const original = Math.max(0, Number(basePrice) || 0);
@@ -1121,38 +1084,18 @@ function computeProductPricing(basePrice, discountType, discountValue, priceHist
     .filter((entry) => Number(entry.recordedAt || 0) >= cutoff && Number(entry.price) > 0)
     .map((entry) => Number(entry.price));
 
-  if (finalPrice > 0) {
-    recentPrices.push(finalPrice);
-  }
-
+  if (finalPrice > 0) recentPrices.push(finalPrice);
   const lowest30d = recentPrices.length > 0 ? Math.min(...recentPrices) : null;
 
-  return {
-    basePrice: original,
-    finalPrice,
-    hasDiscount,
-    discountAmount,
-    lowest30d
-  };
+  return { basePrice: original, finalPrice, hasDiscount, discountAmount, lowest30d };
 }
 
 function getEffectivePrice(product) {
-  return computeProductPricing(
-    product.basePrice,
-    product.discountType,
-    product.discountValue,
-    product.priceHistory
-  ).finalPrice;
+  return computeProductPricing(product.basePrice, product.discountType, product.discountValue, product.priceHistory).finalPrice;
 }
 
 function renderPriceBlockHtml(product, sizeVariant = 'card') {
-  const pricing = computeProductPricing(
-    product.basePrice,
-    product.discountType,
-    product.discountValue,
-    product.priceHistory
-  );
-
+  const pricing = computeProductPricing(product.basePrice, product.discountType, product.discountValue, product.priceHistory);
   const mainPriceClass = sizeVariant === 'detail' ? 'text-2xl sm:text-3xl font-black text-zinc-900' : 'text-lg font-black text-zinc-900';
   const oldPriceClass = sizeVariant === 'detail' ? 'text-base font-semibold text-zinc-400 line-through' : 'text-xs font-semibold text-zinc-400 line-through';
 
@@ -1187,18 +1130,11 @@ function renderPriceBlockHtml(product, sizeVariant = 'card') {
   `;
 }
 
-/* ==================== SYNCHRONIZACJA Z OSOBNYMI KOLEKCJAMI FIRESTORE ==================== */
-
-function scheduleViewRefresh() {
-  if (renderScheduled) return;
-  renderScheduled = true;
-  requestAnimationFrame(() => {
-    renderScheduled = false;
-    refreshAllViewsFromState();
-  });
-}
+/* ==================== SYNCHRONIZACJA Z FIRESTORE ==================== */
 
 function refreshAllViewsFromState() {
+  exposeDebugState();
+
   if (state.category !== 'all' && !CATEGORIES.some((c) => c.slug === state.category)) {
     state.category = 'all';
   }
@@ -1208,7 +1144,6 @@ function refreshAllViewsFromState() {
 
   renderTopBanners();
   renderCategoriesUI();
-  renderAdminCategoriesList();
   updateOrdersBadge();
   renderProductsGrid();
   updateCartUI();
@@ -1229,11 +1164,8 @@ function refreshAllViewsFromState() {
     }
   }
   if (state.view === 'checkout') {
-    if (state.checkoutStep === 'cart') {
-      renderCheckoutCartView();
-    } else if (state.checkoutStep === 'payment') {
-      populateCheckoutCarriers();
-    }
+    if (state.checkoutStep === 'cart') renderCheckoutCartView();
+    else if (state.checkoutStep === 'payment') populateCheckoutCarriers();
   }
 }
 
@@ -1242,6 +1174,7 @@ function applyProductsFromCollection(items) {
   PRODUCTS = (items || []).map((p) => ({
     ...p,
     id: p.id || p._docId,
+    category: slugifyText(p.category) || p.category || '',
     sizes: Array.isArray(p.sizes) ? p.sizes : [],
     priceHistory: Array.isArray(p.priceHistory) ? p.priceHistory : []
   }));
@@ -1251,16 +1184,14 @@ function applyProductsFromCollection(items) {
     }
   });
   isApplyingRemoteFirestore = false;
-  scheduleViewRefresh();
+  refreshAllViewsFromState();
 }
 
 function applyCategoriesFromCollection(items) {
   isApplyingRemoteFirestore = true;
-  CATEGORIES = (items || []).map(normalizeCategoryDoc).filter(Boolean);
+  CATEGORIES = dedupeCategories(items || []);
   isApplyingRemoteFirestore = false;
-  renderCategoriesUI();
-  renderAdminCategoriesList();
-  scheduleViewRefresh();
+  refreshAllViewsFromState();
 }
 
 function applyPromosFromCollection(items) {
@@ -1270,41 +1201,35 @@ function applyPromosFromCollection(items) {
     code: String(pr.code || pr._docId || '').trim().toUpperCase()
   }));
   isApplyingRemoteFirestore = false;
-  scheduleViewRefresh();
+  refreshAllViewsFromState();
 }
 
 function applyCarriersFromCollection(items) {
   isApplyingRemoteFirestore = true;
-  CARRIERS = (items || []).map((c) => ({
-    ...c,
-    id: c.id || c._docId
-  }));
+  CARRIERS = (items || []).map((c) => ({ ...c, id: c.id || c._docId }));
   isApplyingRemoteFirestore = false;
-  scheduleViewRefresh();
+  refreshAllViewsFromState();
 }
 
 function applyBannersFromCollection(items) {
   isApplyingRemoteFirestore = true;
-  BANNERS = (items || []).map((b) => ({
-    ...b,
-    id: b.id || b._docId
-  }));
+  BANNERS = (items || []).map((b) => ({ ...b, id: b.id || b._docId }));
   isApplyingRemoteFirestore = false;
-  scheduleViewRefresh();
+  refreshAllViewsFromState();
 }
 
 function applyAdminsFromCollection(emails) {
   isApplyingRemoteFirestore = true;
   ADMIN_EMAILS = (emails || []).map(normalizeEmail).filter(Boolean);
   isApplyingRemoteFirestore = false;
-  scheduleViewRefresh();
+  refreshAllViewsFromState();
 }
 
 function applyOrdersFromCollection(items) {
   isApplyingRemoteFirestore = true;
   state.orders = (items || []).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   isApplyingRemoteFirestore = false;
-  scheduleViewRefresh();
+  refreshAllViewsFromState();
 }
 
 function applyUserWorkspaceData(ws) {
@@ -1341,9 +1266,7 @@ function saveUserWorkspaceState() {
         wishlist: state.wishlist,
         promoCode: state.promoCode
       })
-      .catch((err) => {
-        console.error('Błąd zapisu danych użytkownika do Firebase Firestore:', err);
-      });
+      .catch((err) => console.error('Błąd zapisu danych użytkownika do Firestore:', err));
   }
 }
 
@@ -1359,63 +1282,57 @@ window.onAngelCollectionsUpdated = function (snapshot = {}) {
     isApplyingRemoteFirestore = true;
     PROFILE_NAMES = snapshot.profileNames;
     isApplyingRemoteFirestore = false;
-    scheduleViewRefresh();
+    refreshAllViewsFromState();
   }
+};
+
+window.onAngelFirestoreError = function (colName, err) {
+  showToast(`Błąd Firestore (${colName}): ${err?.message || err?.code || 'odczyt'}`);
 };
 
 async function initFirebaseStoreSync() {
   if (!window.angelFirebaseStore) return;
   try {
-    const initial = await window.angelFirebaseStore.loadAllCollections();
-    isApplyingRemoteFirestore = true;
-    PRODUCTS = (initial.products || []).map((p) => ({
-      ...p,
-      id: p.id || p._docId,
-      sizes: Array.isArray(p.sizes) ? p.sizes : [],
-      priceHistory: Array.isArray(p.priceHistory) ? p.priceHistory : []
-    }));
-    PRODUCTS.forEach((p) => {
-      if (!state.selectedSizes[p.id] && p.sizes.length > 0) {
-        state.selectedSizes[p.id] = p.sizes[0].label;
-      }
-    });
-    CATEGORIES = (initial.categories || []).map(normalizeCategoryDoc).filter(Boolean);
-    PROMO_CODES = (initial.promos || []).map((pr) => ({
-      ...pr,
-      code: String(pr.code || pr._docId || '').trim().toUpperCase()
-    }));
-    CARRIERS = (initial.carriers || []).map((c) => ({ ...c, id: c.id || c._docId }));
-    BANNERS = (initial.banners || []).map((b) => ({ ...b, id: b.id || b._docId }));
-    ADMIN_EMAILS = (initial.admins || []).map(normalizeEmail).filter(Boolean);
-    state.orders = (initial.orders || []).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    PROFILE_NAMES = initial.profileNames || {};
-    isApplyingRemoteFirestore = false;
+    if (typeof window.angelFirebaseStore.loadAllCollections === 'function') {
+      const initial = await window.angelFirebaseStore.loadAllCollections();
+      isApplyingRemoteFirestore = true;
+      PRODUCTS = (initial.products || []).map((p) => ({
+        ...p,
+        id: p.id || p._docId,
+        category: slugifyText(p.category) || p.category || '',
+        sizes: Array.isArray(p.sizes) ? p.sizes : [],
+        priceHistory: Array.isArray(p.priceHistory) ? p.priceHistory : []
+      }));
+      PRODUCTS.forEach((p) => {
+        if (!state.selectedSizes[p.id] && p.sizes.length > 0) {
+          state.selectedSizes[p.id] = p.sizes[0].label;
+        }
+      });
+      CATEGORIES = dedupeCategories(initial.categories || []);
+      PROMO_CODES = (initial.promos || []).map((pr) => ({
+        ...pr,
+        code: String(pr.code || pr._docId || '').trim().toUpperCase()
+      }));
+      CARRIERS = (initial.carriers || []).map((c) => ({ ...c, id: c.id || c._docId }));
+      BANNERS = (initial.banners || []).map((b) => ({ ...b, id: b.id || b._docId }));
+      ADMIN_EMAILS = (initial.admins || []).map(normalizeEmail).filter(Boolean);
+      state.orders = (initial.orders || []).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      PROFILE_NAMES = initial.profileNames || {};
+      isApplyingRemoteFirestore = false;
+    }
 
     refreshAllViewsFromState();
     handleHashNavigation();
   } catch (err) {
     isApplyingRemoteFirestore = false;
-    console.error('Synchronizacja początkowa z kolekcjami Firestore:', err);
+    console.error('Błąd początkowego odczytu z Firestore:', err);
+    showToast(`Błąd odczytu Firestore: ${err?.message || err?.code || 'sprawdź połączenie'}`);
   }
 
-  window.angelFirebaseStore.subscribeToCollections({
-    onProducts: applyProductsFromCollection,
-    onCategories: applyCategoriesFromCollection,
-    onPromos: applyPromosFromCollection,
-    onCarriers: applyCarriersFromCollection,
-    onBanners: applyBannersFromCollection,
-    onAdmins: applyAdminsFromCollection,
-    onOrders: applyOrdersFromCollection,
-    onProfileNames: (map) => {
-      isApplyingRemoteFirestore = true;
-      PROFILE_NAMES = map || {};
-      isApplyingRemoteFirestore = false;
-      scheduleViewRefresh();
-    }
-  });
+  window.angelFirebaseStore.subscribeToCollections?.({});
 }
 
-/* ==================== EKRANY APLIKACJI I HASHE ==================== */
+/* ==================== EKRANY APLIKACJI I PANEL ADMINISTRATORA ==================== */
 
 function setActiveScreen(screenName) {
   state.view = screenName;
@@ -1433,22 +1350,13 @@ function openAllCatalogScreen(event) {
   state.wishlistOnly = false;
 
   const basePath = getStoreBasePath();
-  const targetUrl = `${basePath}${window.location.search}`;
+  const targetUrl = basePath === '/' ? `/${window.location.search}` : `${basePath}${window.location.search}`;
   try {
     history.replaceState(null, '', targetUrl);
   } catch (_) {}
 
-  const currentPathNoSlash = (window.location.pathname || '').replace(/\/+$/, '');
-  const basePathNoSlash = basePath.replace(/\/+$/, '');
-  if (currentPathNoSlash !== basePathNoSlash) {
-    window.location.assign(`${window.location.origin}${basePath}`);
-    return;
-  }
-
   setActiveScreen('catalog');
-  renderCategoriesUI();
-  updateWishlistButtonUI();
-  renderProductsGrid();
+  refreshAllViewsFromState();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1457,7 +1365,6 @@ function openAdminPanelScreen() {
     history.replaceState(null, '', '#panel-administratora');
   }
   setActiveScreen('admin');
-  renderCategoriesUI();
   renderDraftAdminSizes();
   updateAdminPricePreview();
   syncAdminPanelAccessUI();
@@ -1472,6 +1379,20 @@ function openClientOrdersStatusScreen() {
   syncClientOrdersScreen();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+function renderAllAdminLists() {
+  renderCategoriesUI();
+  renderDraftAdminSizes();
+  renderAdminProductsManageList();
+  renderAdminCategoriesList();
+  renderPromoScopeInputs();
+  renderAdminPromoCodesList();
+  renderAdminCarriersList();
+  renderAdminBannersList();
+  renderAdminEmailsList();
+}
+
+window.renderAllAdminLists = renderAllAdminLists;
 
 function syncAdminPanelAccessUI() {
   const guardNotice = document.getElementById('adminGuardNotice');
@@ -1492,23 +1413,13 @@ function syncAdminPanelAccessUI() {
     guardNotice.classList.remove('hidden');
     authContent.classList.add('hidden');
     if (guardTitle) guardTitle.textContent = 'Brak uprawnień administratora';
-    if (guardMsg) {
-      guardMsg.textContent = `Konto ${state.currentUser.email} nie posiada uprawnień administratora sklepu.`;
-    }
+    if (guardMsg) guardMsg.textContent = `Konto ${state.currentUser.email} nie posiada uprawnień administratora sklepu.`;
     return;
   }
 
   guardNotice.classList.add('hidden');
   authContent.classList.remove('hidden');
-  renderCategoriesUI();
-  renderDraftAdminSizes();
-  renderAdminProductsManageList();
-  renderAdminCategoriesList();
-  renderPromoScopeInputs();
-  renderAdminPromoCodesList();
-  renderAdminCarriersList();
-  renderAdminBannersList();
-  renderAdminEmailsList();
+  renderAllAdminLists();
   switchAdminTab(state.adminTab);
 }
 
@@ -1538,17 +1449,9 @@ function switchAdminTab(tab) {
         ? 'py-2.5 px-2 rounded-xl bg-white text-zinc-900 shadow-xs transition-all'
         : 'py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all';
   });
-
-  if (tab === 'category') {
-    renderAdminCategoriesList();
-  }
-  if (tab === 'promo') {
-    renderPromoScopeInputs();
-    renderAdminPromoCodesList();
-  }
 }
 
-/* ==================== TOWARY: DODAWANIE, EDYCJA, WYSZUKIWARKA, FILTR I USUWANIE ==================== */
+/* ==================== TOWARY ==================== */
 
 function compressImageFile(file, maxSide = 800, quality = 0.72) {
   return new Promise((resolve, reject) => {
@@ -1630,7 +1533,6 @@ function updateAdminPricePreview() {
   const basePrice = Number(document.getElementById('adminBasePrice')?.value || 0);
   const discountType = document.getElementById('adminDiscountType')?.value || 'none';
   const discountValue = Number(document.getElementById('adminDiscountValue')?.value || 0);
-
   const pricing = computeProductPricing(basePrice, discountType, discountValue, []);
   const summaryEl = document.getElementById('adminPriceLiveSummary');
   if (!summaryEl) return;
@@ -1667,9 +1569,7 @@ function startEditProduct(productId) {
   const imgSrc = String(prod.image || '');
   document.getElementById('adminProdImageUrl').value = imgSrc.startsWith('data:') ? '' : imgSrc;
   setAdminImagePreview(imgSrc);
-  if (imgSrc.startsWith('data:')) {
-    adminUploadedImageDataUrl = imgSrc;
-  }
+  if (imgSrc.startsWith('data:')) adminUploadedImageDataUrl = imgSrc;
 
   draftAdminSizes = (prod.sizes || []).map((s) => ({ label: s.label, qty: Number(s.qty || 0) }));
   renderDraftAdminSizes();
@@ -1692,14 +1592,8 @@ function cancelEditProduct() {
 
 async function handleAdminSaveProduct(event) {
   event.preventDefault();
-  if (!isCurrentUserAdmin()) {
-    showToast('Tylko administrator może zarządzać towarem');
-    syncAdminPanelAccessUI();
-    return;
-  }
-
   const name = document.getElementById('adminProdName')?.value.trim();
-  const category = document.getElementById('adminProdCategory')?.value || '';
+  const category = slugifyText(document.getElementById('adminProdCategory')?.value || '') || '';
   const description = document.getElementById('adminProdDesc')?.value.trim() || '';
   const imageUrl = document.getElementById('adminProdImageUrl')?.value.trim() || '';
   const imageSrc = adminUploadedImageDataUrl || imageUrl;
@@ -1721,93 +1615,82 @@ async function handleAdminSaveProduct(event) {
     return;
   }
 
-  const sizes = draftAdminSizes.map((s) => ({
-    label: s.label,
-    qty: Math.max(0, Math.floor(Number(s.qty || 0)))
-  }));
-
+  const sizes = draftAdminSizes.map((s) => ({ label: s.label, qty: Math.max(0, Math.floor(Number(s.qty || 0))) }));
   const nowTs = Date.now();
   const pricing = computeProductPricing(basePrice, discountType, discountValue, []);
 
-  if (editingProductId) {
-    let updatedProduct = null;
-    PRODUCTS = PRODUCTS.map((p) => {
-      if (p.id !== editingProductId) return p;
-      const history = Array.isArray(p.priceHistory) ? [...p.priceHistory] : [];
-      history.push({ price: pricing.finalPrice, recordedAt: nowTs });
-      updatedProduct = {
-        ...p,
-        name,
-        category,
-        categoryLabel: getCategoryLabel(category),
-        description,
-        image: imageSrc,
-        basePrice,
-        discountType,
-        discountValue,
-        priceHistory: history,
-        sizes
-      };
-      return updatedProduct;
-    });
-    if (updatedProduct && window.angelFirebaseStore?.saveProduct) {
-      await window.angelFirebaseStore.saveProduct(updatedProduct);
+  try {
+    if (editingProductId) {
+      let updatedProduct = null;
+      PRODUCTS = PRODUCTS.map((p) => {
+        if (p.id !== editingProductId) return p;
+        const history = Array.isArray(p.priceHistory) ? [...p.priceHistory] : [];
+        history.push({ price: pricing.finalPrice, recordedAt: nowTs });
+        updatedProduct = {
+          ...p,
+          name,
+          category,
+          description,
+          image: imageSrc,
+          basePrice,
+          discountType,
+          discountValue,
+          priceHistory: history,
+          sizes
+        };
+        return updatedProduct;
+      });
+      if (updatedProduct && window.angelFirebaseStore?.saveProduct) {
+        await window.angelFirebaseStore.saveProduct(updatedProduct);
+      }
+      state.selectedSizes[editingProductId] = sizes.length > 0 ? sizes[0].label : '';
+      cancelEditProduct();
+      refreshAllViewsFromState();
+      showToast('Zaktualizowano towar');
+      return;
     }
-    state.selectedSizes[editingProductId] = sizes.length > 0 ? sizes[0].label : '';
+
+    const id = `prod-${nowTs}-${Math.floor(Math.random() * 1000)}`;
+    const newProduct = {
+      id,
+      name,
+      category,
+      description,
+      image: imageSrc,
+      basePrice,
+      discountType,
+      discountValue,
+      priceHistory: [{ price: pricing.finalPrice, recordedAt: nowTs }],
+      sizes,
+      createdAt: nowTs
+    };
+
+    PRODUCTS = [newProduct, ...PRODUCTS];
+    await window.angelFirebaseStore?.saveProduct?.(newProduct);
+    state.selectedSizes[id] = sizes.length > 0 ? sizes[0].label : '';
     cancelEditProduct();
-    scheduleViewRefresh();
-    showToast('Zaktualizowano towar w kolekcji products');
-    return;
+    refreshAllViewsFromState();
+    showToast(`Dodano towar: ${name}`);
+  } catch (err) {
+    console.error('Błąd zapisu towaru:', err);
+    showToast('Błąd zapisu towaru do bazy');
   }
-
-  const id = `prod-${nowTs}-${Math.floor(Math.random() * 1000)}`;
-  const newProduct = {
-    id,
-    name,
-    category,
-    categoryLabel: getCategoryLabel(category),
-    description,
-    image: imageSrc,
-    basePrice,
-    discountType,
-    discountValue,
-    priceHistory: [{ price: pricing.finalPrice, recordedAt: nowTs }],
-    sizes,
-    createdAt: nowTs
-  };
-
-  PRODUCTS.unshift(newProduct);
-  if (window.angelFirebaseStore?.saveProduct) {
-    await window.angelFirebaseStore.saveProduct(newProduct);
-  }
-  state.selectedSizes[id] = sizes.length > 0 ? sizes[0].label : '';
-  cancelEditProduct();
-  scheduleViewRefresh();
-  showToast(`Dodano towar do kolekcji products: ${name}`);
 }
 
 async function deleteProductById(productId) {
-  if (!isCurrentUserAdmin()) {
-    showToast('Tylko administrator może usuwać towary');
-    return;
+  try {
+    if (editingProductId === productId) cancelEditProduct();
+    PRODUCTS = PRODUCTS.filter((p) => p.id !== productId);
+    await window.angelFirebaseStore?.deleteProduct?.(productId);
+    state.cart = state.cart.filter((item) => item.id !== productId);
+    state.wishlist = state.wishlist.filter((id) => id !== productId);
+    saveUserWorkspaceState();
+    if (state.view === 'detail' && state.activeProductId === productId) openAllCatalogScreen();
+    else refreshAllViewsFromState();
+    showToast('Usunięto towar ze sklepu');
+  } catch (err) {
+    console.error('Błąd usuwania towaru:', err);
   }
-  if (editingProductId === productId) cancelEditProduct();
-  PRODUCTS = PRODUCTS.filter((p) => p.id !== productId);
-  if (window.angelFirebaseStore?.deleteProduct) {
-    await window.angelFirebaseStore.deleteProduct(productId);
-  }
-  state.cart = state.cart.filter((item) => item.id !== productId);
-  state.wishlist = state.wishlist.filter((id) => id !== productId);
-  saveUserWorkspaceState();
-  updateCartUI();
-  updateWishlistButtonUI();
-  renderAdminProductsManageList();
-  if (state.view === 'detail' && state.activeProductId === productId) {
-    openAllCatalogScreen();
-  } else {
-    renderProductsGrid();
-  }
-  showToast('Usunięto towar ze sklepu');
 }
 
 function handleAdminProductsSearch(val) {
@@ -1825,23 +1708,17 @@ function renderAdminProductsManageList() {
   if (!listEl) return;
 
   const searchInp = document.getElementById('adminProductsSearchInput');
-  if (searchInp && searchInp.value !== state.adminProductSearch) {
-    searchInp.value = state.adminProductSearch;
-  }
+  if (searchInp && searchInp.value !== state.adminProductSearch) searchInp.value = state.adminProductSearch;
 
   const catFilterSel = document.getElementById('adminProductsCategoryFilter');
-  if (catFilterSel && catFilterSel.value !== state.adminProductCategory) {
-    catFilterSel.value = state.adminProductCategory;
-  }
+  if (catFilterSel && catFilterSel.value !== state.adminProductCategory) catFilterSel.value = state.adminProductCategory;
 
   let filtered = [...PRODUCTS];
   if (state.adminProductCategory && state.adminProductCategory !== 'all') {
-    filtered = filtered.filter((p) => p.category === state.adminProductCategory);
+    filtered = filtered.filter((p) => slugifyText(p.category) === state.adminProductCategory || p.category === state.adminProductCategory);
   }
   const q = (state.adminProductSearch || '').trim().toLowerCase();
-  if (q) {
-    filtered = filtered.filter((p) => (p.name || '').toLowerCase().includes(q));
-  }
+  if (q) filtered = filtered.filter((p) => (p.name || '').toLowerCase().includes(q));
 
   if (filtered.length === 0) {
     listEl.innerHTML = `<div class="p-4 rounded-xl border border-zinc-200 text-xs text-zinc-500 text-center">Brak towarów spełniających kryteria.</div>`;
@@ -1873,27 +1750,17 @@ function renderAdminProductsManageList() {
     .join('');
 }
 
-/* ==================== SZCZEGÓŁY PRODUKTU (#nazwa-towaru) ==================== */
+/* ==================== SZCZEGÓŁY PRODUKTU ==================== */
 
 function openProductDetailScreen(productId) {
   const product = PRODUCTS.find((p) => p.id === productId);
   if (!product) return;
-
   const slug = getProductSlug(product);
-  if (slug && window.location.hash !== `#${slug}`) {
-    history.replaceState(null, '', `#${slug}`);
-  }
-
-  if (!state.selectedSizes[product.id] && product.sizes?.length) {
-    state.selectedSizes[product.id] = product.sizes[0].label;
-  }
+  if (slug && window.location.hash !== `#${slug}`) history.replaceState(null, '', `#${slug}`);
+  if (!state.selectedSizes[product.id] && product.sizes?.length) state.selectedSizes[product.id] = product.sizes[0].label;
 
   state.activeProductId = productId;
   setActiveScreen('detail');
-
-  const crumb = document.getElementById('detailBreadcrumbCategory');
-  if (crumb) crumb.textContent = `${getCategoryLabel(product.category)} / ${product.name}`;
-
   renderProductDetailContent(productId);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -2036,19 +1903,17 @@ function selectDetailSize(productId, size) {
   renderProductsGrid();
 }
 
-/* ==================== FILTRY, WYSZUKIWARKA I KATALOG ==================== */
+/* ==================== KATALOG I FILTRY ==================== */
 
 function getFilteredProducts() {
   let list = [...PRODUCTS];
 
   if (state.category !== 'all') {
-    list = list.filter((p) => p.category === state.category);
+    list = list.filter((p) => slugifyText(p.category) === state.category || p.category === state.category);
   }
-
   if (state.wishlistOnly) {
     list = list.filter((p) => state.wishlist.includes(p.id));
   }
-
   if (state.inStockOnly) {
     list = list.filter((p) => {
       const entries = getProductSizeEntries(p);
@@ -2057,11 +1922,8 @@ function getFilteredProducts() {
       return getStock(p.id, sz) > 0;
     });
   }
-
   if (state.discountedOnly) {
-    list = list.filter((p) =>
-      computeProductPricing(p.basePrice, p.discountType, p.discountValue, p.priceHistory).hasDiscount
-    );
+    list = list.filter((p) => computeProductPricing(p.basePrice, p.discountType, p.discountValue, p.priceHistory).hasDiscount);
   }
 
   const q = state.search.trim().toLowerCase();
@@ -2074,13 +1936,9 @@ function getFilteredProducts() {
     );
   }
 
-  if (state.sort === 'price-asc') {
-    list.sort((a, b) => getEffectivePrice(a) - getEffectivePrice(b));
-  } else if (state.sort === 'price-desc') {
-    list.sort((a, b) => getEffectivePrice(b) - getEffectivePrice(a));
-  } else {
-    list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  }
+  if (state.sort === 'price-asc') list.sort((a, b) => getEffectivePrice(a) - getEffectivePrice(b));
+  else if (state.sort === 'price-desc') list.sort((a, b) => getEffectivePrice(b) - getEffectivePrice(a));
+  else list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
   return list;
 }
@@ -2140,13 +1998,10 @@ function resetAllFilters(event) {
   const searchInput = document.getElementById('searchInput');
   if (searchInput) searchInput.value = '';
   document.getElementById('clearSearchBtn')?.classList.add('hidden');
-
   const sortSel = document.getElementById('sortSelect');
   if (sortSel) sortSel.value = 'newest';
-
   const inStockCb = document.getElementById('inStockOnlyCheckbox');
   if (inStockCb) inStockCb.checked = false;
-
   const discCb = document.getElementById('discountedOnlyCheckbox');
   if (discCb) discCb.checked = false;
 
@@ -2297,7 +2152,7 @@ function handleImageFallback(imgEl) {
     );
 }
 
-/* ==================== LOGOWANIE, PROFIL KLIENTA I USTAWIENIA ==================== */
+/* ==================== LOGOWANIE I PROFIL ==================== */
 
 function getEffectiveUserDisplayName(user) {
   if (!user) return '';
@@ -2318,17 +2173,7 @@ window.handleAuthStateChange = async function (user) {
       }
     }
   }
-  updateAuthHeaderUI();
-  renderAuthModalState();
-  if (state.view === 'admin') {
-    syncAdminPanelAccessUI();
-  }
-  if (state.view === 'clientOrders') {
-    syncClientOrdersScreen();
-  }
-  if (state.view === 'detail' && state.activeProductId) {
-    renderProductDetailContent(state.activeProductId);
-  }
+  refreshAllViewsFromState();
 };
 
 function updateAuthHeaderUI() {
@@ -2388,9 +2233,7 @@ function renderAuthModalState() {
 }
 
 function toggleProfileSettingsPanel() {
-  const form = document.getElementById('profileSettingsForm');
-  if (!form) return;
-  form.classList.toggle('hidden');
+  document.getElementById('profileSettingsForm')?.classList.toggle('hidden');
 }
 
 async function handleSaveProfileName(event) {
@@ -2404,15 +2247,12 @@ async function handleSaveProfileName(event) {
   await window.angelFirebaseStore?.saveProfileNames?.(PROFILE_NAMES);
 
   try {
-    if (window.angelFirebaseAuth?.updateUserDisplayName) {
-      await window.angelFirebaseAuth.updateUserDisplayName(newName);
-    }
+    await window.angelFirebaseAuth?.updateUserDisplayName?.(newName);
   } catch (e) {
     console.warn('Aktualizacja profilu:', e);
   }
 
-  updateAuthHeaderUI();
-  renderAuthModalState();
+  refreshAllViewsFromState();
   document.getElementById('profileSettingsForm')?.classList.add('hidden');
   showToast('Zapisano nazwę profilu');
 }
@@ -2465,9 +2305,7 @@ function showAuthNotice(msg, allowResend = false) {
   if (!box || !textEl) return;
   textEl.textContent = msg;
   box.classList.remove('hidden');
-  if (resendBtn) {
-    resendBtn.classList.toggle('hidden', !allowResend);
-  }
+  resendBtn?.classList.toggle('hidden', !allowResend);
 }
 
 function showAuthError(msg) {
@@ -2484,9 +2322,7 @@ function clearAuthError() {
     el.textContent = '';
     el.classList.add('hidden');
   }
-  if (box) {
-    box.classList.add('hidden');
-  }
+  box?.classList.add('hidden');
 }
 
 function mapAuthError(err) {
@@ -2522,11 +2358,8 @@ async function handleEmailLogin(event) {
     await window.handleAuthStateChange(user);
     showToast('Zalogowano');
     closeAuthModal();
-    if (window.location.hash === '#panel-administratora') {
-      openAdminPanelScreen();
-    } else if (window.location.hash === '#statusy-zamówień-klientów') {
-      openClientOrdersStatusScreen();
-    }
+    if (window.location.hash === '#panel-administratora') openAdminPanelScreen();
+    else if (window.location.hash === '#statusy-zamówień-klientów') openClientOrdersStatusScreen();
   } catch (err) {
     if (err?.code === 'auth/email-not-verified') {
       showAuthNotice(
@@ -2593,7 +2426,7 @@ async function handleLogout() {
   }
 }
 
-/* ==================== ULUBIONE, KOSZYK, KODY Z ZAKRESEM, ZAMÓWIENIE I PŁATNOŚĆ ==================== */
+/* ==================== ULUBIONE, KOSZYK, KODY, ZAMÓWIENIE I PŁATNOŚĆ ==================== */
 
 function toggleWishlist(productId, event) {
   if (event) event.stopPropagation();
@@ -2623,9 +2456,7 @@ function updateWishlistButtonUI() {
     btn.classList.toggle('bg-rose-50', state.wishlistOnly);
     btn.classList.toggle('text-rose-600', state.wishlistOnly);
   }
-  if (icon) {
-    icon.setAttribute('fill', state.wishlistOnly ? 'currentColor' : 'none');
-  }
+  if (icon) icon.setAttribute('fill', state.wishlistOnly ? 'currentColor' : 'none');
 }
 
 function addToCart(productId, customSize) {
@@ -2654,23 +2485,13 @@ function addToCart(productId, customSize) {
     existing.qty += 1;
     existing.price = price;
   } else {
-    state.cart.push({
-      id: product.id,
-      name: product.name,
-      category: product.category,
-      price,
-      size,
-      qty: 1,
-      image: product.image
-    });
+    state.cart.push({ id: product.id, name: product.name, category: product.category, price, size, qty: 1, image: product.image });
   }
 
   saveUserWorkspaceState();
   updateCartUI();
   renderProductsGrid();
-  if (state.view === 'detail' && state.activeProductId === product.id) {
-    renderProductDetailContent(product.id);
-  }
+  if (state.view === 'detail' && state.activeProductId === product.id) renderProductDetailContent(product.id);
   showToast(`Dodano do koszyka (${product.name}, ${size})`);
 }
 
@@ -2688,9 +2509,7 @@ function changeCartQty(index, delta) {
   renderCheckoutCartView();
   renderPaymentSummary();
   renderProductsGrid();
-  if (state.view === 'detail' && state.activeProductId) {
-    renderProductDetailContent(state.activeProductId);
-  }
+  if (state.view === 'detail' && state.activeProductId) renderProductDetailContent(state.activeProductId);
 }
 
 function removeCartItem(index) {
@@ -2700,29 +2519,25 @@ function removeCartItem(index) {
   renderCheckoutCartView();
   renderPaymentSummary();
   renderProductsGrid();
-  if (state.view === 'detail' && state.activeProductId) {
-    renderProductDetailContent(state.activeProductId);
-  }
+  if (state.view === 'detail' && state.activeProductId) renderProductDetailContent(state.activeProductId);
 }
 
 function doesItemMatchPromo(item, promo) {
   if (!promo) return false;
   const prod = PRODUCTS.find((p) => p.id === item.id);
-  const itemCategory = item.category || prod?.category || '';
-
+  const itemCategory = slugifyText(item.category || prod?.category || '');
   if (promo.scopeType === 'single' || promo.scopeType === 'multiple') {
     return Array.isArray(promo.productIds) && promo.productIds.includes(item.id);
   }
   if (promo.scopeType === 'category') {
-    return Boolean(promo.categorySlug) && itemCategory === promo.categorySlug;
+    return Boolean(promo.categorySlug) && itemCategory === slugifyText(promo.categorySlug);
   }
   return false;
 }
 
 function getSelectedDeliveryFee() {
   const itemsSubtotal = state.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-  if (itemsSubtotal === 0 || CARRIERS.length === 0) return 0;
-  if (itemsSubtotal >= FREE_SHIPPING_THRESHOLD) return 0;
+  if (itemsSubtotal === 0 || CARRIERS.length === 0 || itemsSubtotal >= FREE_SHIPPING_THRESHOLD) return 0;
 
   const carrierId = document.getElementById('carrierSelect')?.value || CARRIERS[0].id;
   const carrier = CARRIERS.find((c) => c.id === carrierId) || CARRIERS[0];
@@ -2742,11 +2557,10 @@ function calculateCartTotals() {
     const eligibleQty = eligibleItems.reduce((sum, item) => sum + item.qty, 0);
 
     if (eligibleSubtotal > 0) {
-      if (activePromo.discountType === 'percent') {
-        discount = Math.round(eligibleSubtotal * (Math.min(100, activePromo.value) / 100));
-      } else {
-        discount = Math.min(eligibleSubtotal, activePromo.value * eligibleQty);
-      }
+      discount =
+        activePromo.discountType === 'percent'
+          ? Math.round(eligibleSubtotal * (Math.min(100, activePromo.value) / 100))
+          : Math.min(eligibleSubtotal, activePromo.value * eligibleQty);
       promoMessage = `${activePromo.code} (${describePromoScope(activePromo)}): −${formatPLN(discount)}`;
     } else {
       promoMessage = `Kod ${activePromo.code} nie obejmuje żadnego towaru w koszyku (${describePromoScope(activePromo)})`;
@@ -2759,21 +2573,11 @@ function calculateCartTotals() {
   const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - discountedSubtotal);
   const freeShippingProgress = Math.min(100, Math.round((discountedSubtotal / FREE_SHIPPING_THRESHOLD) * 100));
 
-  return {
-    itemsSubtotal,
-    discount,
-    promoMessage,
-    discountedSubtotal,
-    shippingCost,
-    total,
-    remainingForFreeShipping,
-    freeShippingProgress
-  };
+  return { itemsSubtotal, discount, promoMessage, discountedSubtotal, shippingCost, total, remainingForFreeShipping, freeShippingProgress };
 }
 
 function applyCheckoutScreenPromo() {
-  const input = document.getElementById('checkoutPromoInput');
-  const code = (input?.value || '').trim().toUpperCase();
+  const code = (document.getElementById('checkoutPromoInput')?.value || '').trim().toUpperCase();
   const found = PROMO_CODES.find((pr) => pr.code === code);
   if (!code || !found) {
     showToast('Nieprawidłowy kod rabatowy');
@@ -2800,13 +2604,10 @@ function updateCartUI() {
 
   const badge = document.getElementById('cartCountBadge');
   if (badge) badge.textContent = String(totalQty);
-
   const headerSub = document.getElementById('cartHeaderSubtotal');
   if (headerSub) headerSub.textContent = formatPLN(totals.itemsSubtotal);
-
   const drawerCount = document.getElementById('drawerItemCount');
   if (drawerCount) drawerCount.textContent = `${totalQty} szt.`;
-
   const subtotalEl = document.getElementById('cartSubtotalLabel');
   if (subtotalEl) subtotalEl.textContent = formatPLN(totals.itemsSubtotal);
 
@@ -2902,29 +2703,28 @@ function renderCheckoutCartView() {
   const promoText = document.getElementById('checkoutScreenPromoText');
   if (!itemsBox || !summaryBox) return;
 
-  if (state.cart.length === 0) {
-    itemsBox.innerHTML = `<div class="text-sm text-zinc-500 py-6">Koszyk jest pusty.</div>`;
-  } else {
-    itemsBox.innerHTML = state.cart
-      .map(
-        (item, idx) => `
-        <div class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-zinc-200 bg-zinc-50/60">
-          <div class="flex items-center gap-3 min-w-0">
-            <img src="${escapeXml(item.image)}" alt="${escapeXml(item.name)}" onerror="handleImageFallback(this)" class="w-14 h-14 rounded-xl object-cover bg-zinc-100 shrink-0" />
-            <div class="min-w-0">
-              <div class="font-bold text-sm text-zinc-900 truncate">${escapeXml(item.name)}</div>
-              <div class="text-xs text-zinc-500">Rozmiar: <strong>${escapeXml(item.size)}</strong> &times; ${item.qty}</div>
+  itemsBox.innerHTML =
+    state.cart.length === 0
+      ? `<div class="text-sm text-zinc-500 py-6">Koszyk jest pusty.</div>`
+      : state.cart
+          .map(
+            (item, idx) => `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-zinc-200 bg-zinc-50/60">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${escapeXml(item.image)}" alt="${escapeXml(item.name)}" onerror="handleImageFallback(this)" class="w-14 h-14 rounded-xl object-cover bg-zinc-100 shrink-0" />
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-zinc-900 truncate">${escapeXml(item.name)}</div>
+                <div class="text-xs text-zinc-500">Rozmiar: <strong>${escapeXml(item.size)}</strong> &times; ${item.qty}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-sm font-black text-zinc-900">${formatPLN(item.price * item.qty)}</span>
+              <button type="button" onclick="removeCartItem(${idx})" class="text-xs font-bold text-rose-600 hover:underline">Usuń</button>
             </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-sm font-black text-zinc-900">${formatPLN(item.price * item.qty)}</span>
-            <button type="button" onclick="removeCartItem(${idx})" class="text-xs font-bold text-rose-600 hover:underline">Usuń</button>
-          </div>
-        </div>
-      `
-      )
-      .join('');
-  }
+        `
+          )
+          .join('');
 
   const totals = calculateCartTotals();
   if (promoRow && promoText) {
@@ -3095,21 +2895,16 @@ async function submitCardOrder(event) {
 
   for (const pid of touchedProductIds) {
     const updatedProd = PRODUCTS.find((p) => p.id === pid);
-    if (updatedProd) {
-      await window.angelFirebaseStore?.saveProduct?.(updatedProd);
-    }
+    if (updatedProd) await window.angelFirebaseStore?.saveProduct?.(updatedProd);
   }
-
-  const customerName = state.currentUser ? getEffectiveUserDisplayName(state.currentUser) : 'Klient';
-  const customerEmail = state.currentUser?.email || '';
 
   const orderObj = {
     id: orderNum,
     status: 'Zamówiono',
     date: new Date().toLocaleString('pl-PL'),
     updatedAt: Date.now(),
-    customerName,
-    customerEmail,
+    customerName: state.currentUser ? getEffectiveUserDisplayName(state.currentUser) : 'Klient',
+    customerEmail: state.currentUser?.email || '',
     delivery: `${carrier.name} — ${modeLabel} (${locationDetail})`,
     items: state.cart.map((i) => ({ ...i })),
     totals
@@ -3137,7 +2932,7 @@ async function submitCardOrder(event) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-/* ==================== STATUSY ZAMÓWIEŃ KLIENTA ==================== */
+/* ==================== STATUSY ZAMÓWIEŃ ==================== */
 
 function updateOrdersBadge() {
   const badge = document.getElementById('ordersCountBadge');
@@ -3198,19 +2993,13 @@ function closeOrdersModal() {
 }
 
 async function updateClientOrderStatus(orderId, newStatus) {
-  if (!isCurrentUserAdmin()) {
-    showToast('Tylko administrator może zmieniać statusy zamówień');
-    return;
-  }
   let updatedOrder = null;
   state.orders = state.orders.map((ord) => {
     if (ord.id !== orderId) return ord;
     updatedOrder = { ...ord, status: newStatus, updatedAt: Date.now() };
     return updatedOrder;
   });
-  if (updatedOrder) {
-    await window.angelFirebaseStore?.saveOrder?.(updatedOrder);
-  }
+  if (updatedOrder) await window.angelFirebaseStore?.saveOrder?.(updatedOrder);
   syncClientOrdersScreen();
   showToast(`Zmieniono status ${orderId}: ${newStatus}`);
 }
@@ -3284,7 +3073,7 @@ function syncClientOrdersScreen() {
     .join('');
 }
 
-/* ==================== OBSŁUGA HASHA I ŚCIEŻEK BEZ .HTML ==================== */
+/* ==================== OBSŁUGA HASHA I ŚCIEŻEK ==================== */
 
 function handleHashNavigation() {
   const cleanPath = String(window.location.pathname || '')
@@ -3321,9 +3110,7 @@ function handleHashNavigation() {
   }
 
   const matchedProduct = PRODUCTS.find((p) => getProductSlug(p) === rawHash || p.id === rawHash);
-  if (matchedProduct) {
-    openProductDetailScreen(matchedProduct.id);
-  }
+  if (matchedProduct) openProductDetailScreen(matchedProduct.id);
 }
 
 /* ==================== NARZĘDZIA POMOCNICZE ==================== */
@@ -3365,6 +3152,7 @@ document.addEventListener('keydown', (e) => {
 window.addEventListener('hashchange', handleHashNavigation);
 
 (function init() {
+  exposeDebugState();
   const yearSpan = document.getElementById('yearSpan');
   if (yearSpan) yearSpan.textContent = String(new Date().getFullYear());
 
@@ -3379,6 +3167,9 @@ window.addEventListener('hashchange', handleHashNavigation);
   renderProductsGrid();
   updateCartUI();
 
-  handleHashNavigation();
-  initFirebaseStoreSync();
+  if (window.angelFirebaseStore) {
+    initFirebaseStoreSync();
+  } else {
+    handleHashNavigation();
+  }
 })();
