@@ -1,5 +1,6 @@
 const FREE_SHIPPING_THRESHOLD = 600;
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const COOKIE_CONSENT_NAME = 'ak_cookie_consent';
 
 const CLEAN_DOC_SLUGS = {
   'polityka-prywatnosci': 'polityka-prywatnosci.html',
@@ -64,6 +65,57 @@ const state = {
   adminTab: 'product'
 };
 
+/* ==================== PLIKI COOKIES WYŁĄCZNIE W PRZEGLĄDARCE ==================== */
+
+function readBrowserCookie(name) {
+  const prefix = `${encodeURIComponent(name)}=`;
+  const parts = String(document.cookie || '').split(';');
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i].trim();
+    if (part.indexOf(prefix) === 0) {
+      return decodeURIComponent(part.substring(prefix.length));
+    }
+  }
+  return null;
+}
+
+function writeBrowserCookie(name, value, days = 180) {
+  const maxAge = Math.max(0, Math.floor(days * 86400));
+  const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; Max-Age=${maxAge}; Path=/; SameSite=Lax${secureFlag}`;
+}
+
+function loadBrowserCookieConsent() {
+  const val = readBrowserCookie(COOKIE_CONSENT_NAME);
+  if (val === 'all' || val === 'essential') {
+    state.cookieConsent = val;
+  } else {
+    state.cookieConsent = null;
+  }
+}
+
+function renderCookieBanner() {
+  const banner = document.getElementById('cookieBanner');
+  if (!banner) return;
+  if (state.cookieConsent === 'all' || state.cookieConsent === 'essential') {
+    banner.classList.add('hidden');
+  } else {
+    banner.classList.remove('hidden');
+  }
+}
+
+function acceptCookiesConsent(mode) {
+  const choice = mode === 'essential' ? 'essential' : 'all';
+  state.cookieConsent = choice;
+  writeBrowserCookie(COOKIE_CONSENT_NAME, choice, 180);
+  renderCookieBanner();
+  showToast(
+    choice === 'all'
+      ? 'Zapisano zgodę na wszystkie pliki cookies w przeglądarce'
+      : 'Zapisano zgodę na niezbędne pliki cookies w przeglądarce'
+  );
+}
+
 /* ==================== PRZEKIEROWANIA BEZ KOŃCÓWEK .HTML ==================== */
 
 function navigateCleanPage(cleanSlug, event) {
@@ -77,29 +129,6 @@ function navigateCleanPage(cleanSlug, event) {
   } catch (_) {}
 
   window.location.href = targetFile;
-}
-
-/* ==================== BANER PLIKÓW COOKIES ==================== */
-
-function renderCookieBanner() {
-  const banner = document.getElementById('cookieBanner');
-  if (!banner) return;
-  if (state.cookieConsent === 'all' || state.cookieConsent === 'essential') {
-    banner.classList.add('hidden');
-  } else {
-    banner.classList.remove('hidden');
-  }
-}
-
-function acceptCookiesConsent(mode) {
-  state.cookieConsent = mode === 'essential' ? 'essential' : 'all';
-  renderCookieBanner();
-  savePersistedState();
-  showToast(
-    state.cookieConsent === 'all'
-      ? 'Zaakceptowano wszystkie pliki cookies'
-      : 'Zaakceptowano niezbędne pliki cookies'
-  );
 }
 
 /* ==================== SLUGI / HASH ==================== */
@@ -1101,7 +1130,7 @@ function renderPriceBlockHtml(product, sizeVariant = 'card') {
   `;
 }
 
-/* ==================== PERSISTENCJA WYŁĄCZNIE W FIREBASE FIRESTORE ==================== */
+/* ==================== PERSISTENCJA DANYCH WYŁĄCZNIE W FIREBASE FIRESTORE ==================== */
 
 function applyStoreDataObject(data) {
   if (!data || typeof data !== 'object') return;
@@ -1114,9 +1143,6 @@ function applyStoreDataObject(data) {
   if (Array.isArray(data.admins)) ADMIN_EMAILS = data.admins.map(normalizeEmail).filter(Boolean);
   if (Array.isArray(data.banners)) BANNERS = data.banners;
   if (Array.isArray(data.orders)) state.orders = data.orders;
-  if (data.cookieConsent === 'all' || data.cookieConsent === 'essential') {
-    state.cookieConsent = data.cookieConsent;
-  }
 
   if (Array.isArray(data.products)) {
     PRODUCTS = data.products.map((p) => ({
@@ -1131,7 +1157,6 @@ function applyStoreDataObject(data) {
     });
   }
 
-  renderCookieBanner();
   renderTopBanners();
   renderCategoriesUI();
   updateOrdersBadge();
@@ -1169,10 +1194,6 @@ function applyUserWorkspaceData(ws) {
   if (typeof ws.promoCode === 'string' && PROMO_CODES.some((pr) => pr.code === ws.promoCode)) {
     state.promoCode = ws.promoCode;
   }
-  if (ws.cookieConsent === 'all' || ws.cookieConsent === 'essential') {
-    state.cookieConsent = ws.cookieConsent;
-    renderCookieBanner();
-  }
   updateCartUI();
   updateWishlistButtonUI();
   renderProductsGrid();
@@ -1191,8 +1212,7 @@ function savePersistedState() {
         banners: BANNERS,
         admins: ADMIN_EMAILS,
         orders: state.orders,
-        profileNames: PROFILE_NAMES,
-        cookieConsent: state.cookieConsent
+        profileNames: PROFILE_NAMES
       })
       .catch((err) => {
         console.warn('Błąd zapisu danych sklepu do Firebase Firestore:', err);
@@ -1204,8 +1224,7 @@ function savePersistedState() {
       .saveUserWorkspace(state.currentUser.uid, {
         cart: state.cart,
         wishlist: state.wishlist,
-        promoCode: state.promoCode,
-        cookieConsent: state.cookieConsent
+        promoCode: state.promoCode
       })
       .catch((err) => {
         console.warn('Błąd zapisu danych użytkownika do Firebase Firestore:', err);
@@ -1228,8 +1247,7 @@ async function initFirebaseStoreSync() {
         banners: BANNERS,
         admins: ADMIN_EMAILS,
         orders: state.orders,
-        profileNames: PROFILE_NAMES,
-        cookieConsent: state.cookieConsent
+        profileNames: PROFILE_NAMES
       });
     }
     window.angelFirebaseStore.subscribeToStoreSnapshot((updatedData) => {
@@ -3086,6 +3104,7 @@ window.addEventListener('hashchange', handleHashNavigation);
   const yearSpan = document.getElementById('yearSpan');
   if (yearSpan) yearSpan.textContent = String(new Date().getFullYear());
 
+  loadBrowserCookieConsent();
   renderCookieBanner();
   renderTopBanners();
   renderCategoriesUI();
