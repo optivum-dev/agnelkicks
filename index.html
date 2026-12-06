@@ -27,7 +27,15 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="style.css" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .card-hover { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+    .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 35px -15px rgba(10, 10, 12, 0.14); }
+    .drawer-backdrop { transition: opacity 0.3s ease; }
+    .drawer-panel { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#F8F8FA] text-[#0A0A0C]">
 
@@ -35,10 +43,9 @@
   <div id="topBannersContainer" class="empty:hidden divide-y divide-white/10"></div>
 
   <!-- Główna nawigacja -->
-  <header class="sticky top-0 z-40 glass-nav border-b border-zinc-200/80">
+  <header class="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/90 backdrop-blur">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16 sm:h-20 gap-3">
-        <!-- Logo Angel Kicks -->
         <a href="./" onclick="openAllCatalogScreen(event)" class="flex items-center gap-2.5 shrink-0 group">
           <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#0A0A0C] text-white flex items-center justify-center shadow-sm group-hover:bg-rose-600 transition-colors">
             <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -47,17 +54,13 @@
             </svg>
           </div>
           <div class="leading-tight">
-            <div class="font-black text-base sm:text-lg tracking-tight text-[#0A0A0C]">
-              ANGEL KICKS
-            </div>
+            <div class="font-black text-base sm:text-lg tracking-tight text-[#0A0A0C]">ANGEL KICKS</div>
             <p class="text-[11px] sm:text-xs text-zinc-500 font-medium hidden sm:block">Sneakers &amp; Streetwear</p>
           </div>
         </a>
 
-        <!-- Dynamiczne zakładki kategorii -->
         <nav id="headerCategoriesNav" class="hidden lg:flex items-center gap-1 text-sm font-semibold text-zinc-700" aria-label="Kategorie główne"></nav>
 
-        <!-- Akcje: Profil / Konto + Zamówienia + Ulubione + Koszyk -->
         <div class="flex items-center gap-2 shrink-0">
           <button
             id="authNavBtn"
@@ -113,7 +116,7 @@
   </header>
 
   <main class="flex-1">
-    <!-- EKRAN 1: Katalog wszystkich towarów -->
+    <!-- EKRAN 1: Katalog -->
     <section id="catalogScreen" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
         <div>
@@ -122,7 +125,6 @@
           <p id="catalogSubheading" class="text-sm text-zinc-500 mt-1">Brak dodanych towarów w katalogu</p>
         </div>
 
-        <!-- Wyszukiwarka i filtry -->
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-wrap">
           <div class="relative min-w-[220px] sm:w-64">
             <svg class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -136,13 +138,7 @@
               oninput="handleSearch(this.value)"
               class="w-full pl-9 pr-8 py-2.5 text-sm bg-white rounded-xl border border-zinc-200 focus:border-zinc-900 focus:outline-none"
             />
-            <button
-              id="clearSearchBtn"
-              type="button"
-              onclick="clearSearch()"
-              title="Wyczyść"
-              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-800 p-0.5"
-            >
+            <button id="clearSearchBtn" type="button" onclick="clearSearch()" title="Wyczyść" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-800 p-0.5">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -159,11 +155,7 @@
             <span>Tylko z rabatem</span>
           </label>
 
-          <select
-            id="sortSelect"
-            onchange="handleSortChange(this.value)"
-            class="px-3.5 py-2.5 rounded-xl bg-white border border-zinc-200 text-sm font-semibold text-zinc-800 focus:border-zinc-900 focus:outline-none cursor-pointer"
-          >
+          <select id="sortSelect" onchange="handleSortChange(this.value)" class="px-3.5 py-2.5 rounded-xl bg-white border border-zinc-200 text-sm font-semibold text-zinc-800 focus:border-zinc-900 focus:outline-none cursor-pointer">
             <option value="newest">Sortuj: Najnowsze</option>
             <option value="price-asc">Cena: rosnąco</option>
             <option value="price-desc">Cena: malejąco</option>
@@ -171,18 +163,12 @@
         </div>
       </div>
 
-      <!-- Dynamiczny pasek filtrów kategorii -->
       <div id="categoryPillsBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-6 border-b border-zinc-200/80" role="tablist" aria-label="Filtry kategorii"></div>
 
-      <!-- Stan pustego katalogu / braku wyników -->
       <div id="emptyState" class="rounded-3xl bg-white border border-zinc-200 p-10 text-center my-6">
-        <div class="w-12 h-12 rounded-2xl bg-zinc-100 text-zinc-600 flex items-center justify-center mx-auto mb-3 font-black text-lg">
-          AK
-        </div>
+        <div class="w-12 h-12 rounded-2xl bg-zinc-100 text-zinc-600 flex items-center justify-center mx-auto mb-3 font-black text-lg">AK</div>
         <h2 id="emptyStateTitle" class="text-lg font-extrabold text-zinc-900">Katalog jest jeszcze pusty</h2>
-        <p id="emptyStateDesc" class="text-sm text-zinc-500 mt-1 max-w-md mx-auto">
-          Brak produktów testowych. Katalog jest uzupełniany przez administratora sklepu.
-        </p>
+        <p id="emptyStateDesc" class="text-sm text-zinc-500 mt-1 max-w-md mx-auto">Brak produktów testowych. Katalog jest uzupełniany przez administratora sklepu.</p>
         <div class="mt-5 flex items-center justify-center gap-2.5 flex-wrap">
           <button type="button" onclick="resetAllFilters(event)" class="px-5 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-sm font-bold transition-colors">
             Resetuj filtry
@@ -190,198 +176,99 @@
         </div>
       </div>
 
-      <!-- Siatka produktów -->
       <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6"></div>
     </section>
 
-    <!-- EKRAN 2: Szczegóły wybranego produktu (#nazwa-towaru) -->
+    <!-- EKRAN 2: Szczegóły produktu -->
     <section id="productDetailScreen" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       <div class="mb-6 flex items-center justify-between gap-4 flex-wrap">
-        <button
-          type="button"
-          onclick="openAllCatalogScreen(event)"
-          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-sm font-bold text-zinc-800 transition-colors"
-        >
+        <button type="button" onclick="openAllCatalogScreen(event)" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-sm font-bold text-zinc-800 transition-colors">
           <span>&larr; Wróć do wszystkich towarów</span>
         </button>
         <span id="detailBreadcrumbCategory" class="text-xs font-bold uppercase tracking-wider text-zinc-500"></span>
       </div>
-
       <div id="productDetailContainer" class="bg-white rounded-3xl border border-zinc-200/90 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12"></div>
     </section>
 
-    <!-- EKRAN 3: Ekran zamówienia (koszyk + kod rabatowy) oraz płatności i dostawy -->
+    <!-- EKRAN 3: Zamówienie i płatność -->
     <section id="checkoutScreen" class="hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       <div class="mb-6 flex items-center justify-between gap-4 flex-wrap">
-        <button
-          type="button"
-          onclick="openAllCatalogScreen(event)"
-          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-sm font-bold text-zinc-800 transition-colors"
-        >
+        <button type="button" onclick="openAllCatalogScreen(event)" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-sm font-bold text-zinc-800 transition-colors">
           <span>&larr; Wróć do sklepu</span>
         </button>
-        <div id="checkoutStepIndicator" class="text-xs font-bold uppercase tracking-wider text-rose-600">
-          Krok 1: Koszyk i kod rabatowy
-        </div>
+        <div id="checkoutStepIndicator" class="text-xs font-bold uppercase tracking-wider text-rose-600">Krok 1: Koszyk i kod rabatowy</div>
       </div>
 
-      <!-- Krok 1: Koszyk i kod rabatowy -->
       <div id="checkoutStepCartView" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-7 bg-white rounded-3xl border border-zinc-200 p-6 space-y-4">
           <h1 class="text-2xl font-black text-zinc-900">Zamówienie — koszyk</h1>
           <div id="checkoutScreenCartItems" class="space-y-3"></div>
         </div>
-
         <div class="lg:col-span-5 bg-white rounded-3xl border border-zinc-200 p-6 space-y-4 h-fit">
           <h2 class="text-lg font-black text-zinc-900">Kod rabatowy i podsumowanie</h2>
-
           <div class="flex gap-2">
-            <input
-              id="checkoutPromoInput"
-              type="text"
-              placeholder="Wpisz kod rabatowy"
-              onkeydown="if(event.key==='Enter'){event.preventDefault();applyCheckoutScreenPromo();}"
-              class="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-200 text-xs font-bold uppercase focus:border-zinc-900 focus:outline-none"
-            />
-            <button
-              type="button"
-              onclick="applyCheckoutScreenPromo()"
-              class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold"
-            >
-              Zastosuj
-            </button>
+            <input id="checkoutPromoInput" type="text" placeholder="Wpisz kod rabatowy" onkeydown="if(event.key==='Enter'){event.preventDefault();applyCheckoutScreenPromo();}" class="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-200 text-xs font-bold uppercase focus:border-zinc-900 focus:outline-none" />
+            <button type="button" onclick="applyCheckoutScreenPromo()" class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold">Zastosuj</button>
           </div>
-
           <div id="checkoutScreenPromoRow" class="hidden items-center justify-between text-xs bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-3 py-2">
             <span id="checkoutScreenPromoText" class="font-bold"></span>
             <button type="button" onclick="removePromoCode()" class="text-rose-600 font-bold hover:underline">Usuń</button>
           </div>
-
           <div id="checkoutScreenSummaryBox" class="space-y-2 pt-2 border-t border-zinc-200 text-xs"></div>
-
-          <button
-            type="button"
-            onclick="goToPaymentStep()"
-            class="w-full py-3.5 rounded-2xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-sm font-bold transition-colors"
-          >
-            Przejdź do płatności
-          </button>
+          <button type="button" onclick="goToPaymentStep()" class="w-full py-3.5 rounded-2xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-sm font-bold transition-colors">Przejdź do płatności</button>
         </div>
       </div>
 
-      <!-- Krok 2: Dane karty płatniczej i sposób dostawy -->
       <div id="checkoutStepPaymentView" class="hidden bg-white rounded-3xl border border-zinc-200 p-6 sm:p-8">
         <div class="flex items-center justify-between gap-4 pb-4 mb-6 border-b border-zinc-200 flex-wrap">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Krok 2 z 2</span>
             <h1 class="text-2xl font-black text-zinc-900">Dostawa i płatność kartą</h1>
           </div>
-          <button
-            type="button"
-            onclick="backToCheckoutCartStep()"
-            class="px-4 py-2 rounded-xl border border-zinc-200 text-xs font-bold text-zinc-700 hover:bg-zinc-50"
-          >
-            &larr; Wróć do koszyka
-          </button>
+          <button type="button" onclick="backToCheckoutCartStep()" class="px-4 py-2 rounded-xl border border-zinc-200 text-xs font-bold text-zinc-700 hover:bg-zinc-50">&larr; Wróć do koszyka</button>
         </div>
 
         <form id="paymentAndDeliveryForm" onsubmit="submitCardOrder(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div class="lg:col-span-7 space-y-6">
-            <!-- Wybór przewoźnika dodanego przez administratora -->
             <div class="space-y-3">
               <label class="block text-xs font-bold uppercase tracking-wider text-zinc-700">Sposób dostawy</label>
-              <div id="noCarriersNotice" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">
-                Administrator nie dodał jeszcze żadnego przewoźnika.
-              </div>
+              <div id="noCarriersNotice" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">Administrator nie dodał jeszcze żadnego przewoźnika.</div>
               <div id="carrierControlsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label for="carrierSelect" class="block text-xs font-semibold text-zinc-600 mb-1">Przewoźnik</label>
-                  <select
-                    id="carrierSelect"
-                    onchange="syncDeliveryModesForSelectedCarrier()"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-bold focus:border-zinc-900 focus:outline-none"
-                  ></select>
+                  <select id="carrierSelect" onchange="syncDeliveryModesForSelectedCarrier()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-bold focus:border-zinc-900 focus:outline-none"></select>
                 </div>
-
                 <div>
                   <label for="deliveryModeSelect" class="block text-xs font-semibold text-zinc-600 mb-1">Opcja doręczenia</label>
-                  <select
-                    id="deliveryModeSelect"
-                    onchange="handleCarrierOrModeChange()"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-bold focus:border-zinc-900 focus:outline-none"
-                  ></select>
+                  <select id="deliveryModeSelect" onchange="handleCarrierOrModeChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-bold focus:border-zinc-900 focus:outline-none"></select>
                 </div>
               </div>
 
-              <!-- Punkt odbioru / Paczkomat -->
               <div id="pickupPointBox" class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-2">
-                <label id="pickupPointLabel" for="pickupPointInput" class="block text-xs font-bold uppercase tracking-wider text-zinc-700">
-                  Punkt odbioru / Paczkomat *
-                </label>
-                <input
-                  id="pickupPointInput"
-                  type="text"
-                  placeholder="Kod paczkomatu lub adres punktu odbioru"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm focus:border-zinc-900 focus:outline-none"
-                />
+                <label id="pickupPointLabel" for="pickupPointInput" class="block text-xs font-bold uppercase tracking-wider text-zinc-700">Punkt odbioru / Paczkomat *</label>
+                <input id="pickupPointInput" type="text" placeholder="Kod paczkomatu lub adres punktu odbioru" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm focus:border-zinc-900 focus:outline-none" />
               </div>
 
-              <!-- Adres dla kuriera -->
               <div id="courierAddressBox" class="hidden p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-2">
-                <label for="courierAddressInput" class="block text-xs font-bold uppercase tracking-wider text-zinc-700">
-                  Adres doręczenia kurierskiego *
-                </label>
-                <input
-                  id="courierAddressInput"
-                  type="text"
-                  placeholder="Ulica, numer domu/mieszkania, kod pocztowy i miasto"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm focus:border-zinc-900 focus:outline-none"
-                />
+                <label for="courierAddressInput" class="block text-xs font-bold uppercase tracking-wider text-zinc-700">Adres doręczenia kurierskiego *</label>
+                <input id="courierAddressInput" type="text" placeholder="Ulica, numer domu/mieszkania, kod pocztowy i miasto" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm focus:border-zinc-900 focus:outline-none" />
               </div>
             </div>
 
-            <!-- Dane karty płatniczej -->
             <div class="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-4">
               <div class="text-xs font-bold uppercase tracking-wider text-zinc-700">Dane karty płatniczej</div>
-
               <div>
                 <label for="cardNumberInput" class="block text-xs font-semibold text-zinc-600 mb-1">Numer karty *</label>
-                <input
-                  id="cardNumberInput"
-                  type="text"
-                  inputmode="numeric"
-                  required
-                  minlength="12"
-                  maxlength="24"
-                  placeholder="0000 0000 0000 0000"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-mono font-bold focus:border-zinc-900 focus:outline-none"
-                />
+                <input id="cardNumberInput" type="text" inputmode="numeric" required minlength="12" maxlength="24" placeholder="0000 0000 0000 0000" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-mono font-bold focus:border-zinc-900 focus:outline-none" />
               </div>
-
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label for="cardExpiryInput" class="block text-xs font-semibold text-zinc-600 mb-1">Ważność (MM/RR) *</label>
-                  <input
-                    id="cardExpiryInput"
-                    type="text"
-                    required
-                    maxlength="5"
-                    placeholder="12/28"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-mono font-bold focus:border-zinc-900 focus:outline-none"
-                  />
+                  <input id="cardExpiryInput" type="text" required maxlength="5" placeholder="12/28" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-mono font-bold focus:border-zinc-900 focus:outline-none" />
                 </div>
                 <div>
                   <label for="cardCvvInput" class="block text-xs font-semibold text-zinc-600 mb-1">Kod CVV/CVC *</label>
-                  <input
-                    id="cardCvvInput"
-                    type="password"
-                    inputmode="numeric"
-                    required
-                    minlength="3"
-                    maxlength="4"
-                    placeholder="123"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-mono font-bold focus:border-zinc-900 focus:outline-none"
-                  />
+                  <input id="cardCvvInput" type="password" inputmode="numeric" required minlength="3" maxlength="4" placeholder="123" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-mono font-bold focus:border-zinc-900 focus:outline-none" />
                 </div>
               </div>
             </div>
@@ -389,47 +276,23 @@
 
           <div class="lg:col-span-5 space-y-4">
             <div id="paymentOrderSummaryBox" class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-2 text-xs"></div>
-
-            <button
-              id="submitOrderAndPayBtn"
-              type="submit"
-              class="w-full py-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-black transition-colors shadow-sm"
-            >
-              Zamawiam i płacę
-            </button>
+            <button id="submitOrderAndPayBtn" type="submit" class="w-full py-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-black transition-colors shadow-sm">Zamawiam i płacę</button>
           </div>
         </form>
       </div>
 
-      <!-- Krok 3: Potwierdzenie "Zamówiono" -->
       <div id="checkoutOrderedView" class="hidden bg-white rounded-3xl border border-zinc-200 p-8 sm:p-12 text-center space-y-4">
-        <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto font-black text-xl">
-          OK
-        </div>
+        <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto font-black text-xl">OK</div>
         <h1 class="text-3xl font-black text-zinc-900">Zamówiono</h1>
-        <p class="text-sm text-zinc-600">
-          Numer zamówienia: <strong id="confirmedOrderIdText" class="text-zinc-900">#AK-00000</strong>
-        </p>
+        <p class="text-sm text-zinc-600">Numer zamówienia: <strong id="confirmedOrderIdText" class="text-zinc-900">#AK-00000</strong></p>
         <div class="pt-3 flex items-center justify-center gap-3 flex-wrap">
-          <button
-            type="button"
-            onclick="openOrdersModal()"
-            class="px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold"
-          >
-            Statusy zamówień
-          </button>
-          <button
-            type="button"
-            onclick="openAllCatalogScreen(event)"
-            class="px-5 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold"
-          >
-            Wróć do sklepu
-          </button>
+          <button type="button" onclick="openOrdersModal()" class="px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold">Statusy zamówień</button>
+          <button type="button" onclick="openAllCatalogScreen(event)" class="px-5 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold">Wróć do sklepu</button>
         </div>
       </div>
     </section>
 
-    <!-- EKRAN 4: Pełnoekranowy Panel Administratora (#panel-administratora) -->
+    <!-- EKRAN 4: Panel Administratora (#panel-administratora) -->
     <section id="adminPanelScreen" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       <div class="mb-6 flex items-center justify-between gap-4 flex-wrap">
         <div>
@@ -437,75 +300,40 @@
           <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-[#0A0A0C]">Panel zarządzania sklepem</h1>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            onclick="openClientOrdersStatusScreen()"
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold transition-colors"
-          >
+          <button type="button" onclick="openClientOrdersStatusScreen()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold transition-colors">
             <span>#statusy-zamówień-klientów</span>
           </button>
-          <button
-            type="button"
-            onclick="openAllCatalogScreen(event)"
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-xs sm:text-sm font-bold text-zinc-800 transition-colors"
-          >
+          <button type="button" onclick="openAllCatalogScreen(event)" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-xs sm:text-sm font-bold text-zinc-800 transition-colors">
             <span>&larr; Wróć do sklepu</span>
           </button>
         </div>
       </div>
 
-      <!-- Blokada dla niezalogowanych lub zwykłych użytkowników -->
       <div id="adminGuardNotice" class="hidden rounded-3xl bg-rose-50 border border-rose-200 p-6 sm:p-8 space-y-3">
         <div class="text-base font-extrabold text-rose-900" id="adminGuardTitle">Dostęp tylko dla administratora</div>
-        <p class="text-sm text-rose-800 leading-relaxed" id="adminGuardMessage">
-          Zaloguj się na zweryfikowane konto administratora sklepu, aby zarządzać sklepem.
-        </p>
+        <p class="text-sm text-rose-800 leading-relaxed" id="adminGuardMessage">Zaloguj się na zweryfikowane konto administratora sklepu, aby zarządzać sklepem.</p>
         <div class="flex items-center gap-2.5 pt-2">
-          <button type="button" onclick="openAuthModal('login');" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
-            Zaloguj się
-          </button>
-          <button type="button" onclick="openAllCatalogScreen(event)" class="px-5 py-2.5 rounded-xl bg-white border border-rose-200 text-rose-900 text-xs font-bold">
-            Wróć do sklepu
-          </button>
+          <button type="button" onclick="openAuthModal('login');" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Zaloguj się</button>
+          <button type="button" onclick="openAllCatalogScreen(event)" class="px-5 py-2.5 rounded-xl bg-white border border-rose-200 text-rose-900 text-xs font-bold">Wróć do sklepu</button>
         </div>
       </div>
 
-      <!-- Treść panelu dostępna wyłącznie po weryfikacji roli admin -->
       <div id="adminAuthorizedContent" class="hidden bg-white rounded-3xl border border-zinc-200 p-6 sm:p-8 space-y-6">
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 p-1 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-xs font-bold gap-1">
-          <button id="adminTabProductBtn" type="button" onclick="switchAdminTab('product')" class="py-2.5 px-2 rounded-xl bg-white text-zinc-900 shadow-xs transition-all">
-            Towary
-          </button>
-          <button id="adminTabCategoryBtn" type="button" onclick="switchAdminTab('category')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
-            Kategorie
-          </button>
-          <button id="adminTabPromoBtn" type="button" onclick="switchAdminTab('promo')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
-            Szybkie rabaty
-          </button>
-          <button id="adminTabCarrierBtn" type="button" onclick="switchAdminTab('carrier')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
-            Przewoźnicy
-          </button>
-          <button id="adminTabBannerBtn" type="button" onclick="switchAdminTab('banner')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
-            Banery
-          </button>
-          <button id="adminTabAdminsBtn" type="button" onclick="switchAdminTab('admins')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
-            Administratorzy
-          </button>
+          <button id="adminTabProductBtn" type="button" onclick="switchAdminTab('product')" class="py-2.5 px-2 rounded-xl bg-white text-zinc-900 shadow-xs transition-all">Towary</button>
+          <button id="adminTabCategoryBtn" type="button" onclick="switchAdminTab('category')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">Kategorie</button>
+          <button id="adminTabPromoBtn" type="button" onclick="switchAdminTab('promo')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">Szybkie rabaty</button>
+          <button id="adminTabCarrierBtn" type="button" onclick="switchAdminTab('carrier')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">Przewoźnicy</button>
+          <button id="adminTabBannerBtn" type="button" onclick="switchAdminTab('banner')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">Banery</button>
+          <button id="adminTabAdminsBtn" type="button" onclick="switchAdminTab('admins')" class="py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">Administratorzy</button>
         </div>
 
-        <!-- ZAKŁADKA 1: Dodawanie, edycja i usuwanie towarów -->
+        <!-- Zakładka Towary -->
         <div id="adminProductSection" class="space-y-8">
           <form id="adminAddProductForm" onsubmit="handleAdminSaveProduct(event)" class="space-y-4">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <h2 id="adminProductFormTitle" class="text-lg font-black text-zinc-900">Dodaj nowy towar</h2>
-              <button
-                id="cancelEditProductBtn"
-                type="button"
-                onclick="cancelEditProduct()"
-                class="hidden px-3.5 py-1.5 rounded-xl border border-zinc-200 text-xs font-bold text-zinc-700 hover:bg-zinc-50"
-              >
-                Anuluj edycję
-              </button>
+              <button id="cancelEditProductBtn" type="button" onclick="cancelEditProduct()" class="hidden px-3.5 py-1.5 rounded-xl border border-zinc-200 text-xs font-bold text-zinc-700 hover:bg-zinc-50">Anuluj edycję</button>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -515,7 +343,7 @@
               </div>
               <div>
                 <label for="adminProdCategory" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">Kategoria *</label>
-                <select id="adminProdCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm font-medium bg-white focus:border-zinc-900 focus:outline-none"></select>
+                <select id="adminProdCategory" required class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm font-medium bg-white focus:border-zinc-900 focus:outline-none"></select>
               </div>
             </div>
 
@@ -562,94 +390,49 @@
                   <input id="adminDiscountValue" type="number" min="0" step="1" value="0" oninput="updateAdminPricePreview()" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-sm font-bold focus:border-zinc-900 focus:outline-none" />
                 </div>
               </div>
-
               <div id="adminPriceLivePreview" class="pt-2 border-t border-zinc-200/80 text-xs flex flex-wrap items-center justify-between gap-2">
                 <span class="text-zinc-500">Podgląd ceny w sklepie:</span>
-                <div id="adminPriceLiveSummary" class="flex items-center gap-2 flex-wrap font-bold text-zinc-900">
-                  <span>0 zł</span>
-                </div>
+                <div id="adminPriceLiveSummary" class="flex items-center gap-2 flex-wrap font-bold text-zinc-900"><span>0 zł</span></div>
               </div>
             </div>
 
-            <!-- Dynamiczne dodawanie rozmiarów i liczby sztuk przez administratora -->
             <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
-              <div class="text-xs font-bold uppercase tracking-wider text-zinc-700">Rozmiary i liczba sztuk (dodawane przez administratora)</div>
+              <div class="text-xs font-bold uppercase tracking-wider text-zinc-700">Rozmiary i liczba sztuk</div>
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                <input
-                  id="newSizeLabelInput"
-                  type="text"
-                  placeholder="Rozmiar (np. 42, XL)"
-                  class="sm:col-span-6 px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
-                />
-                <input
-                  id="newSizeQtyInput"
-                  type="number"
-                  min="0"
-                  step="1"
-                  placeholder="Liczba sztuk"
-                  class="sm:col-span-4 px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onclick="addCustomAdminSize()"
-                  class="sm:col-span-2 px-3 py-2 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors"
-                >
-                  + Dodaj
-                </button>
+                <input id="newSizeLabelInput" type="text" placeholder="Rozmiar (np. 42, XL)" class="sm:col-span-6 px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none" />
+                <input id="newSizeQtyInput" type="number" min="0" step="1" placeholder="Liczba sztuk" class="sm:col-span-4 px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none" />
+                <button type="button" onclick="addCustomAdminSize()" class="sm:col-span-2 px-3 py-2 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors">+ Dodaj</button>
               </div>
               <div id="adminCustomSizesList" class="space-y-2 pt-1"></div>
             </div>
 
             <div class="flex items-center justify-end gap-2.5 pt-2">
-              <button id="submitProductFormBtn" type="submit" class="px-6 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors">
-                Zapisz towar w sklepie
-              </button>
+              <button id="submitProductFormBtn" type="submit" class="px-6 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors">Zapisz towar w sklepie</button>
             </div>
           </form>
 
-          <!-- Lista dodanych towarów z wyszukiwarką po nazwie i filtrowaniem po kategorii -->
           <div class="pt-6 border-t border-zinc-200 space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h3 class="text-sm font-extrabold uppercase tracking-wider text-zinc-700">Dodane towary</h3>
               <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <input
-                  id="adminProductsSearchInput"
-                  type="search"
-                  placeholder="Szukaj po nazwie..."
-                  oninput="handleAdminProductsSearch(this.value)"
-                  class="px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-semibold focus:border-zinc-900 focus:outline-none sm:w-52"
-                />
-                <select
-                  id="adminProductsCategoryFilter"
-                  onchange="handleAdminProductsCategoryFilter(this.value)"
-                  class="px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold text-zinc-800 focus:border-zinc-900 focus:outline-none cursor-pointer"
-                ></select>
+                <input id="adminProductsSearchInput" type="search" placeholder="Szukaj po nazwie..." oninput="handleAdminProductsSearch(this.value)" class="px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-semibold focus:border-zinc-900 focus:outline-none sm:w-52" />
+                <select id="adminProductsCategoryFilter" onchange="handleAdminProductsCategoryFilter(this.value)" class="px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold text-zinc-800 focus:border-zinc-900 focus:outline-none cursor-pointer"></select>
               </div>
             </div>
             <div id="adminProductsManageList" class="space-y-2"></div>
           </div>
         </div>
 
-        <!-- ZAKŁADKA 2: Tworzenie, edycja i usuwanie kategorii -->
+        <!-- Zakładka Kategorie -->
         <div id="adminCategorySection" class="hidden space-y-5">
           <form onsubmit="handleAdminSaveCategory(event)" class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div id="adminCategoryFormTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-700">Nowa kategoria produktów</div>
-              <button id="cancelEditCategoryBtn" type="button" onclick="cancelEditCategory()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">
-                Anuluj edycję
-              </button>
+              <button id="cancelEditCategoryBtn" type="button" onclick="cancelEditCategory()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">Anuluj edycję</button>
             </div>
             <div class="flex gap-2">
-              <input
-                id="newCategoryNameInput"
-                type="text"
-                required
-                placeholder="np. Akcesoria, Bluzy, New Balance"
-                class="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm focus:border-zinc-900 focus:outline-none"
-              />
-              <button id="submitCategoryFormBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors">
-                + Zapisz kategorię
-              </button>
+              <input id="newCategoryNameInput" type="text" required placeholder="np. Akcesoria, Bluzy, New Balance" class="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm focus:border-zinc-900 focus:outline-none" />
+              <button id="submitCategoryFormBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors">+ Zapisz kategorię</button>
             </div>
           </form>
 
@@ -659,60 +442,35 @@
           </div>
         </div>
 
-        <!-- ZAKŁADKA 3: Szybkie przecenianie / kody rabatowe -->
+        <!-- Zakładka Szybkie rabaty -->
         <div id="adminPromoSection" class="hidden space-y-6">
           <form onsubmit="handleAdminSavePromoCode(event)" class="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-4">
             <div class="flex items-center justify-between gap-2">
               <div id="adminPromoFormTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-700">Nowy kod rabatowy / szybkie przecenianie</div>
-              <button id="cancelEditPromoBtn" type="button" onclick="cancelEditPromo()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">
-                Anuluj edycję
-              </button>
+              <button id="cancelEditPromoBtn" type="button" onclick="cancelEditPromo()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">Anuluj edycję</button>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label for="promoCodeField" class="block text-xs font-semibold text-zinc-600 mb-1">Kod rabatowy *</label>
-                <input
-                  id="promoCodeField"
-                  type="text"
-                  required
-                  placeholder="np. DROP20"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-extrabold uppercase focus:border-zinc-900 focus:outline-none"
-                />
+                <input id="promoCodeField" type="text" required placeholder="np. DROP20" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-extrabold uppercase focus:border-zinc-900 focus:outline-none" />
               </div>
-
               <div>
                 <label for="promoDiscountTypeField" class="block text-xs font-semibold text-zinc-600 mb-1">Rodzaj zniżki</label>
-                <select
-                  id="promoDiscountTypeField"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
-                >
+                <select id="promoDiscountTypeField" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none">
                   <option value="percent">Procentowa (%)</option>
                   <option value="amount">Kwotowa (zł na pozycję)</option>
                 </select>
               </div>
-
               <div>
                 <label for="promoDiscountValueField" class="block text-xs font-semibold text-zinc-600 mb-1">Wartość zniżki *</label>
-                <input
-                  id="promoDiscountValueField"
-                  type="number"
-                  min="1"
-                  step="1"
-                  required
-                  placeholder="np. 20"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-bold focus:border-zinc-900 focus:outline-none"
-                />
+                <input id="promoDiscountValueField" type="number" min="1" step="1" required placeholder="np. 20" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-bold focus:border-zinc-900 focus:outline-none" />
               </div>
             </div>
 
             <div>
               <label for="promoScopeTypeField" class="block text-xs font-semibold text-zinc-600 mb-1">Zakres działania kodu rabatowego *</label>
-              <select
-                id="promoScopeTypeField"
-                onchange="renderPromoScopeInputs()"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
-              >
+              <select id="promoScopeTypeField" onchange="renderPromoScopeInputs()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none">
                 <option value="single">Tylko jedna pozycja (jeden towar)</option>
                 <option value="multiple">Kilka wybranych towarów</option>
                 <option value="category">Konkretna kategoria</option>
@@ -735,9 +493,7 @@
             </div>
 
             <div class="flex justify-end">
-              <button id="submitPromoFormBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors">
-                Zapisz kod rabatowy
-              </button>
+              <button id="submitPromoFormBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors">Zapisz kod rabatowy</button>
             </div>
           </form>
 
@@ -747,50 +503,26 @@
           </div>
         </div>
 
-        <!-- ZAKŁADKA 4: Dodawanie, edycja i usuwanie przewoźników -->
+        <!-- Zakładka Przewoźnicy -->
         <div id="adminCarrierSection" class="hidden space-y-6">
           <form onsubmit="handleAdminSaveCarrier(event)" class="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-4">
             <div class="flex items-center justify-between gap-2">
               <div id="adminCarrierFormTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-700">Dodaj przewoźnika</div>
-              <button id="cancelEditCarrierBtn" type="button" onclick="cancelEditCarrier()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">
-                Anuluj edycję
-              </button>
+              <button id="cancelEditCarrierBtn" type="button" onclick="cancelEditCarrier()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">Anuluj edycję</button>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label for="carrierNameInput" class="block text-xs font-semibold text-zinc-600 mb-1">Nazwa przewoźnika *</label>
-                <input
-                  id="carrierNameInput"
-                  type="text"
-                  required
-                  placeholder="np. InPost, DPD, DHL, Orlen"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
-                />
+                <input id="carrierNameInput" type="text" required placeholder="np. InPost, DPD, DHL, Orlen" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none" />
               </div>
-
               <div>
                 <label for="carrierLockerFeeInput" class="block text-xs font-semibold text-zinc-600 mb-1">Koszt punktu / paczkomatu (zł)</label>
-                <input
-                  id="carrierLockerFeeInput"
-                  type="number"
-                  min="0"
-                  step="1"
-                  value="14"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
-                />
+                <input id="carrierLockerFeeInput" type="number" min="0" step="1" value="14" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none" />
               </div>
-
               <div>
                 <label for="carrierCourierFeeInput" class="block text-xs font-semibold text-zinc-600 mb-1">Koszt kuriera (zł)</label>
-                <input
-                  id="carrierCourierFeeInput"
-                  type="number"
-                  min="0"
-                  step="1"
-                  value="24"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
-                />
+                <input id="carrierCourierFeeInput" type="number" min="0" step="1" value="24" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none" />
               </div>
             </div>
 
@@ -806,9 +538,7 @@
             </div>
 
             <div class="flex justify-end">
-              <button id="submitCarrierFormBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors">
-                Zapisz przewoźnika
-              </button>
+              <button id="submitCarrierFormBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors">Zapisz przewoźnika</button>
             </div>
           </form>
 
@@ -818,14 +548,12 @@
           </div>
         </div>
 
-        <!-- ZAKŁADKA 5: Dodawanie, edycja i usuwanie banerów -->
+        <!-- Zakładka Banery -->
         <div id="adminBannerSection" class="hidden space-y-5">
           <form id="adminAddBannerForm" onsubmit="handleAdminSaveBanner(event)" class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div id="adminBannerFormTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-700">Nowy baner na górze strony</div>
-              <button id="cancelEditBannerBtn" type="button" onclick="cancelEditBanner()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">
-                Anuluj edycję
-              </button>
+              <button id="cancelEditBannerBtn" type="button" onclick="cancelEditBanner()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">Anuluj edycję</button>
             </div>
             <div>
               <label for="adminBannerText" class="block text-xs font-semibold text-zinc-600 mb-1">Treść banera *</label>
@@ -846,9 +574,7 @@
               </div>
             </div>
             <div class="flex justify-end pt-1">
-              <button id="submitBannerFormBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors">
-                Zapisz baner
-              </button>
+              <button id="submitBannerFormBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors">Zapisz baner</button>
             </div>
           </form>
 
@@ -858,20 +584,16 @@
           </div>
         </div>
 
-        <!-- ZAKŁADKA 6: Dodawanie, edycja i usuwanie administratorów -->
+        <!-- Zakładka Administratorzy -->
         <div id="adminAdminsSection" class="hidden space-y-4">
           <form onsubmit="handleAdminSaveEmail(event)" class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div id="adminEmailFormTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-700">Dodaj lub edytuj adres e-mail administratora</div>
-              <button id="cancelEditAdminEmailBtn" type="button" onclick="cancelEditAdminEmail()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">
-                Anuluj edycję
-              </button>
+              <button id="cancelEditAdminEmailBtn" type="button" onclick="cancelEditAdminEmail()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">Anuluj edycję</button>
             </div>
             <div class="flex gap-2">
               <input id="newAdminEmailInput" type="email" required placeholder="admin@domena.pl" class="flex-1 px-3.5 py-2 rounded-xl border border-zinc-200 bg-white text-sm focus:border-zinc-900 focus:outline-none" />
-              <button id="submitAdminEmailBtn" type="submit" class="px-4 py-2 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold">
-                Zapisz
-              </button>
+              <button id="submitAdminEmailBtn" type="submit" class="px-4 py-2 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold">Zapisz</button>
             </div>
           </form>
           <div id="adminEmailsList" class="space-y-2"></div>
@@ -879,7 +601,7 @@
       </div>
     </section>
 
-    <!-- EKRAN 5: Statusy zamówień klientów dla administratora (#statusy-zamówień-klientów) -->
+    <!-- EKRAN 5: Statusy zamówień klientów -->
     <section id="clientOrdersStatusScreen" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       <div class="mb-6 flex items-center justify-between gap-4 flex-wrap">
         <div>
@@ -887,18 +609,10 @@
           <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-[#0A0A0C]">Statusy zamówień klientów</h1>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            onclick="openAdminPanelScreen()"
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-xs sm:text-sm font-bold text-zinc-800 transition-colors"
-          >
+          <button type="button" onclick="openAdminPanelScreen()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-xs sm:text-sm font-bold text-zinc-800 transition-colors">
             <span>#panel-administratora</span>
           </button>
-          <button
-            type="button"
-            onclick="openAllCatalogScreen(event)"
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-xs sm:text-sm font-bold text-zinc-800 transition-colors"
-          >
+          <button type="button" onclick="openAllCatalogScreen(event)" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-xs sm:text-sm font-bold text-zinc-800 transition-colors">
             <span>&larr; Wróć do sklepu</span>
           </button>
         </div>
@@ -913,7 +627,6 @@
     </section>
   </main>
 
-  <!-- Stopka z linkami dokumentów bez końcówek .html -->
   <footer class="bg-[#0A0A0C] text-zinc-300 pt-12 pb-8 mt-auto">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
       <div class="flex items-center gap-2.5">
@@ -925,52 +638,13 @@
         </div>
         <span class="font-black text-white text-sm tracking-tight">ANGEL KICKS</span>
       </div>
-
-      <nav class="flex items-center gap-4 flex-wrap justify-center" aria-label="Dokumenty prawne">
-        <a href="polityka-prywatnosci" onclick="navigateCleanPage('polityka-prywatnosci', event)" class="hover:text-white transition-colors">Polityka prywatności</a>
-        <a href="regulamin" onclick="navigateCleanPage('regulamin', event)" class="hover:text-white transition-colors">Regulamin</a>
-        <a href="rodo" onclick="navigateCleanPage('rodo', event)" class="hover:text-white transition-colors">RODO</a>
-        <a href="polityka-zwrotow" onclick="navigateCleanPage('polityka-zwrotow', event)" class="hover:text-white transition-colors">Polityka zwrotów</a>
-      </nav>
-
       <p>&copy; <span id="yearSpan">2026</span> Angel Kicks. Wszystkie prawa zastrzeżone.</p>
     </div>
   </footer>
 
-  <!-- Baner plików cookies -->
-  <div id="cookieBanner" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-md z-[68] hidden">
-    <div class="bg-[#0A0A0C] text-white rounded-3xl border border-white/15 shadow-2xl p-5 space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-extrabold uppercase tracking-wider text-rose-400">Pliki cookies</span>
-        <a href="polityka-prywatnosci" onclick="navigateCleanPage('polityka-prywatnosci', event)" class="text-[11px] text-zinc-300 underline hover:text-white">
-          Polityka prywatności
-        </a>
-      </div>
-      <p class="text-xs text-zinc-300 leading-relaxed">
-        Używamy plików cookies oraz technologii przechowywania danych do prawidłowego działania sklepu, koszyka i synchronizacji z bazą danych Firebase.
-      </p>
-      <div class="flex items-center gap-2 pt-1">
-        <button
-          type="button"
-          onclick="acceptCookiesConsent('all')"
-          class="flex-1 py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors"
-        >
-          Akceptuję wszystkie
-        </button>
-        <button
-          type="button"
-          onclick="acceptCookiesConsent('essential')"
-          class="flex-1 py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors"
-        >
-          Tylko niezbędne
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL PROFILU / LOGOWANIA / REJESTRACJI -->
   <div id="authModalOverlay" class="fixed inset-0 z-[65] hidden items-center justify-center p-4">
-    <div onclick="closeAuthModal()" class="fixed inset-0 bg-black/65 backdrop-blur-xs"></div>
+    <div onclick="closeAuthModal()" class="fixed inset-0 bg-black/65"></div>
     <div class="relative z-10 w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 sm:p-7 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-5">
         <div>
@@ -984,7 +658,6 @@
         </button>
       </div>
 
-      <!-- Widok zalogowanego użytkownika / klienta -->
       <div id="authLoggedInView" class="hidden space-y-4">
         <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-1">
           <div id="authUserName" class="font-extrabold text-base text-zinc-900">Użytkownik</div>
@@ -995,75 +668,25 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onclick="closeAuthModal(); openOrdersModal();"
-            class="py-3 px-3 rounded-2xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-900 text-xs sm:text-sm font-bold transition-colors"
-          >
-            Statusy zamówień
-          </button>
-          <button
-            type="button"
-            onclick="toggleProfileSettingsPanel()"
-            class="py-3 px-3 rounded-2xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-900 text-xs sm:text-sm font-bold transition-colors"
-          >
-            Ustawienia
-          </button>
+          <button type="button" onclick="closeAuthModal(); openOrdersModal();" class="py-3 px-3 rounded-2xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-900 text-xs sm:text-sm font-bold transition-colors">Statusy zamówień</button>
+          <button type="button" onclick="toggleProfileSettingsPanel()" class="py-3 px-3 rounded-2xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-900 text-xs sm:text-sm font-bold transition-colors">Ustawienia</button>
         </div>
 
-        <!-- Panel ustawień profilu: zmiana nazwy -->
         <form id="profileSettingsForm" onsubmit="handleSaveProfileName(event)" class="hidden p-4 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-3">
-          <label for="profileDisplayNameInput" class="block text-xs font-bold uppercase tracking-wider text-zinc-700">
-            Zmień nazwę profilu
-          </label>
-          <input
-            id="profileDisplayNameInput"
-            type="text"
-            required
-            minlength="2"
-            placeholder="Nowa nazwa profilu"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-semibold focus:border-zinc-900 focus:outline-none"
-          />
-          <button
-            type="submit"
-            class="w-full py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors"
-          >
-            Zapisz nazwę
-          </button>
+          <label for="profileDisplayNameInput" class="block text-xs font-bold uppercase tracking-wider text-zinc-700">Zmień nazwę profilu</label>
+          <input id="profileDisplayNameInput" type="text" required minlength="2" placeholder="Nowa nazwa profilu" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-semibold focus:border-zinc-900 focus:outline-none" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors">Zapisz nazwę</button>
         </form>
 
-        <button
-          id="openStoreMgmtFromAccountBtn"
-          type="button"
-          onclick="closeAuthModal(); openAdminPanelScreen();"
-          class="hidden w-full py-3 rounded-2xl bg-[#0A0A0C] hover:bg-zinc-800 text-white text-sm font-bold transition-colors"
-        >
-          Panel zarządzania sklepem
-        </button>
-
-        <button
-          id="openClientOrdersFromAccountBtn"
-          type="button"
-          onclick="closeAuthModal(); openClientOrdersStatusScreen();"
-          class="hidden w-full py-3 rounded-2xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-900 text-sm font-bold transition-colors"
-        >
-          Statusy zamówień klientów
-        </button>
-
-        <button type="button" onclick="handleLogout()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors">
-          Wyloguj się
-        </button>
+        <button id="openStoreMgmtFromAccountBtn" type="button" onclick="closeAuthModal(); openAdminPanelScreen();" class="hidden w-full py-3 rounded-2xl bg-[#0A0A0C] hover:bg-zinc-800 text-white text-sm font-bold transition-colors">Panel zarządzania sklepem</button>
+        <button id="openClientOrdersFromAccountBtn" type="button" onclick="closeAuthModal(); openClientOrdersStatusScreen();" class="hidden w-full py-3 rounded-2xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-900 text-sm font-bold transition-colors">Statusy zamówień klientów</button>
+        <button type="button" onclick="handleLogout()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors">Wyloguj się</button>
       </div>
 
-      <!-- Widok logowania i rejestracji -->
       <div id="authFormsView" class="space-y-4">
         <div class="grid grid-cols-2 p-1 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-xs font-bold">
-          <button id="tabLoginBtn" type="button" onclick="switchAuthTab('login')" class="py-2 rounded-xl bg-white text-zinc-900 shadow-xs transition-all">
-            Zaloguj się
-          </button>
-          <button id="tabRegisterBtn" type="button" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
-            Utwórz konto
-          </button>
+          <button id="tabLoginBtn" type="button" onclick="switchAuthTab('login')" class="py-2 rounded-xl bg-white text-zinc-900 shadow-xs transition-all">Zaloguj się</button>
+          <button id="tabRegisterBtn" type="button" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">Utwórz konto</button>
         </div>
 
         <form id="loginForm" onsubmit="handleEmailLogin(event)" class="space-y-3">
@@ -1075,9 +698,7 @@
             <label for="loginPassword" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">Hasło</label>
             <input id="loginPassword" type="password" required minlength="6" placeholder="Minimum 6 znaków" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:border-zinc-900 focus:outline-none" />
           </div>
-          <button type="submit" class="w-full py-3 rounded-2xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-sm font-bold transition-colors">
-            Zaloguj się
-          </button>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-sm font-bold transition-colors">Zaloguj się</button>
         </form>
 
         <form id="registerForm" onsubmit="handleEmailRegister(event)" class="hidden space-y-3">
@@ -1093,16 +714,12 @@
             <label for="registerPassword" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">Hasło</label>
             <input id="registerPassword" type="password" required minlength="6" placeholder="Minimum 6 znaków" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:border-zinc-900 focus:outline-none" />
           </div>
-          <button type="submit" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors">
-            Utwórz konto i wyślij link weryfikacyjny
-          </button>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors">Utwórz konto i wyślij link weryfikacyjny</button>
         </form>
 
         <div id="authNoticeBox" class="hidden text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
           <p id="authNoticeText"></p>
-          <button id="resendVerificationBtn" type="button" onclick="handleResendVerification()" class="hidden px-3 py-1.5 rounded-lg bg-amber-900 text-white text-[11px] font-bold">
-            Wyślij ponownie link weryfikacyjny
-          </button>
+          <button id="resendVerificationBtn" type="button" onclick="handleResendVerification()" class="hidden px-3 py-1.5 rounded-lg bg-amber-900 text-white text-[11px] font-bold">Wyślij ponownie link weryfikacyjny</button>
         </div>
 
         <p id="authErrorText" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
@@ -1110,10 +727,10 @@
     </div>
   </div>
 
-  <!-- Wysuwany Koszyk -->
+  <!-- KOSZYK -->
   <div id="cartDrawerOverlay" class="fixed inset-0 z-50 hidden">
-    <div id="cartBackdrop" onclick="closeCartDrawer()" class="drawer-backdrop fixed inset-0 bg-black/55 opacity-0"></div>
-    <aside id="cartPanel" class="drawer-panel fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col translate-x-full z-10" aria-label="Koszyk zakupowy">
+    <div id="cartBackdrop" onclick="closeCartDrawer()" class="drawer-backdrop fixed inset-0 bg-black/55 opacity-0 transition-opacity"></div>
+    <aside id="cartPanel" class="drawer-panel fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col translate-x-full transition-transform z-10" aria-label="Koszyk zakupowy">
       <div class="px-5 py-4 border-b border-zinc-200 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <h2 class="text-lg font-black text-zinc-900">Twój koszyk</h2>
@@ -1140,23 +757,14 @@
           <span>Wartość koszyka</span>
           <span id="cartSubtotalLabel">0 zł</span>
         </div>
-
-        <button
-          id="checkoutBtn"
-          type="button"
-          onclick="openCheckoutScreen()"
-          disabled
-          class="w-full py-3.5 rounded-2xl bg-[#0A0A0C] hover:bg-rose-600 disabled:bg-zinc-300 disabled:cursor-not-allowed text-white font-bold text-sm transition-colors"
-        >
-          Przejdź do zamówienia
-        </button>
+        <button id="checkoutBtn" type="button" onclick="openCheckoutScreen()" disabled class="w-full py-3.5 rounded-2xl bg-[#0A0A0C] hover:bg-rose-600 disabled:bg-zinc-300 disabled:cursor-not-allowed text-white font-bold text-sm transition-colors">Przejdź do zamówienia</button>
       </div>
     </aside>
   </div>
 
-  <!-- Modal Statusy zamówień klienta -->
+  <!-- MODAL STATUSY ZAMÓWIEŃ KLIENTA -->
   <div id="ordersModalOverlay" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
-    <div onclick="closeOrdersModal()" class="fixed inset-0 bg-black/65 backdrop-blur-xs"></div>
+    <div onclick="closeOrdersModal()" class="fixed inset-0 bg-black/65"></div>
     <div class="relative z-10 w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-6 sm:p-7 max-h-[88vh] flex flex-col">
       <div class="flex items-center justify-between pb-4 border-b border-zinc-200">
         <h2 class="text-xl font-black text-zinc-900">Statusy zamówień</h2>
@@ -1170,7 +778,7 @@
     </div>
   </div>
 
-  <!-- Toast -->
+  <!-- TOAST -->
   <div id="toastBanner" class="fixed bottom-5 right-5 z-[70] pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
     <div class="px-4 py-3 rounded-2xl bg-[#0A0A0C] text-white text-sm font-semibold shadow-xl border border-white/10 flex items-center gap-2.5">
       <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -1178,7 +786,762 @@
     </div>
   </div>
 
-  <!-- Firebase Auth + Cloud Firestore: osobne kolekcje dla zasobów sklepu -->
+  <script>
+    const FREE_SHIPPING_THRESHOLD = 600;
+    const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+    const BANNER_THEMES = {
+      dark: 'bg-[#0A0A0C] text-white',
+      rose: 'bg-rose-600 text-white',
+      emerald: 'bg-emerald-700 text-white'
+    };
+    const ORDER_STATUSES = ['Zamówiono', 'W przygotowaniu', 'Wysłane', 'Dostarczone', 'Anulowane'];
+
+    window.CATEGORIES = [];
+    window.PRODUCTS = [];
+    window.CARRIERS = [];
+    window.PROMO_CODES = [];
+    window.BANNERS = [];
+    window.ADMIN_EMAILS = [];
+    window.PROFILE_NAMES = {};
+
+    let adminUploadedImageDataUrl = '';
+    let pendingUnverifiedCredentials = null;
+    let draftAdminSizes = [];
+    let editingProductId = null;
+    let editingCategorySlug = null;
+    let editingPromoCode = null;
+    let editingCarrierId = null;
+    let editingBannerId = null;
+    let editingAdminEmail = null;
+
+    window.state = {
+      view: 'catalog',
+      checkoutStep: 'cart',
+      activeProductId: null,
+      category: 'all',
+      sort: 'newest',
+      search: '',
+      adminProductSearch: '',
+      adminProductCategory: 'all',
+      wishlistOnly: false,
+      inStockOnly: false,
+      discountedOnly: false,
+      selectedSizes: {},
+      cart: [],
+      wishlist: [],
+      orders: [],
+      promoCode: null,
+      currentUser: null,
+      adminTab: 'product'
+    };
+    const state = window.state;
+
+    function slugifyText(str) {
+      return String(str || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    function normalizeEmail(email) {
+      return String(email || '').trim().toLowerCase();
+    }
+
+    function formatPLN(amount) {
+      return `${Number(amount || 0).toLocaleString('pl-PL')} zł`;
+    }
+
+    function escapeXml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const textEl = document.getElementById('toastMessage');
+      if (!banner || !textEl) return;
+      textEl.textContent = msg;
+      banner.classList.remove('opacity-0', 'translate-y-3');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => banner.classList.add('opacity-0', 'translate-y-3'), 2600);
+    }
+
+    function getCategoryLabel(slug) {
+      if (!slug || slug === 'all') return 'Wszystkie towary';
+      const clean = slugifyText(slug) || String(slug);
+      const found = window.CATEGORIES.find((c) => c.slug === clean || c.slug === slug);
+      return found ? found.name : String(slug);
+    }
+
+    function renderTopBanners() {
+      const container = document.getElementById('topBannersContainer');
+      if (!container) return;
+      const active = window.BANNERS.filter((b) => b.active !== false);
+      container.innerHTML = active
+        .map((b) => {
+          const themeClass = BANNER_THEMES[b.theme] || BANNER_THEMES.dark;
+          const badge = b.code ? `<span class="px-1.5 py-0.5 rounded bg-white/15 font-mono text-[11px] font-extrabold tracking-wider">${escapeXml(b.code)}</span>` : '';
+          return `<div class="${themeClass} text-xs sm:text-sm py-2 px-4 text-center font-medium"><div class="max-w-7xl mx-auto flex items-center justify-center gap-2 flex-wrap"><span>${escapeXml(b.text)}</span>${badge}</div></div>`;
+        })
+        .join('');
+    }
+
+    function renderCategoriesUI() {
+      const headerNav = document.getElementById('headerCategoriesNav');
+      const pillsBar = document.getElementById('categoryPillsBar');
+      const selectEl = document.getElementById('adminProdCategory');
+      const adminCatFilterEl = document.getElementById('adminProductsCategoryFilter');
+
+      if (headerNav) {
+        headerNav.innerHTML = `
+          <button type="button" onclick="openAllCatalogScreen(event)" class="px-3 py-2 rounded-xl hover:bg-zinc-100 transition-colors ${state.category === 'all' ? 'text-[#0A0A0C] bg-zinc-100' : ''}">Wszystko</button>
+          ${window.CATEGORIES.map((c) => `<button type="button" onclick="selectCategory('${escapeXml(c.slug)}', true)" class="px-3 py-2 rounded-xl hover:bg-zinc-100 transition-colors ${state.category === c.slug ? 'text-[#0A0A0C] bg-zinc-100' : ''}">${escapeXml(c.name)}</button>`).join('')}
+        `;
+      }
+
+      if (pillsBar) {
+        pillsBar.innerHTML = `
+          <button type="button" onclick="selectCategory('all', false)" class="px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all ${state.category === 'all' ? 'bg-[#0A0A0C] text-white' : 'bg-white text-zinc-700 border border-zinc-200 hover:border-zinc-400'}">Wszystko</button>
+          ${window.CATEGORIES.map((c) => `<button type="button" onclick="selectCategory('${escapeXml(c.slug)}', false)" class="px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all ${state.category === c.slug ? 'bg-[#0A0A0C] text-white' : 'bg-white text-zinc-700 border border-zinc-200 hover:border-zinc-400'}">${escapeXml(c.name)}</button>`).join('')}
+        `;
+      }
+
+      if (selectEl) {
+        if (window.CATEGORIES.length === 0) {
+          selectEl.innerHTML = `<option value="">Brak kategorii — utwórz w zakładce Kategorie</option>`;
+        } else {
+          const prev = selectEl.value;
+          selectEl.innerHTML = window.CATEGORIES.map((c) => `<option value="${escapeXml(c.slug)}">${escapeXml(c.name)}</option>`).join('');
+          selectEl.value = prev && window.CATEGORIES.some((c) => c.slug === prev) ? prev : window.CATEGORIES[0].slug;
+        }
+      }
+
+      if (adminCatFilterEl) {
+        const prev = state.adminProductCategory || 'all';
+        adminCatFilterEl.innerHTML = `<option value="all">Wszystkie kategorie</option>${window.CATEGORIES.map((c) => `<option value="${escapeXml(c.slug)}">${escapeXml(c.name)}</option>`).join('')}`;
+        state.adminProductCategory = prev === 'all' || window.CATEGORIES.some((c) => c.slug === prev) ? prev : 'all';
+        adminCatFilterEl.value = state.adminProductCategory;
+      }
+
+      const heading = document.getElementById('catalogHeading');
+      if (heading) {
+        const base = getCategoryLabel(state.category);
+        heading.textContent = state.wishlistOnly ? `${base} — Ulubione` : base;
+      }
+
+      renderAdminCategoriesList();
+    }
+
+    function renderAdminCategoriesList() {
+      const listEl = document.getElementById('adminCategoriesList');
+      if (!listEl) return;
+
+      if (window.CATEGORIES.length === 0) {
+        listEl.innerHTML = `<div class="p-4 rounded-xl border border-zinc-200 text-xs text-zinc-500 text-center">Nie dodano jeszcze żadnej kategorii.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = window.CATEGORIES.map(
+        (c) => `
+        <div class="p-3 rounded-xl border border-zinc-200 bg-white flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <span class="font-bold text-zinc-900">${escapeXml(c.name)}</span>
+            <span class="text-[11px] text-zinc-400 ml-2">(${escapeXml(c.slug)})</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="startEditCategory('${escapeXml(c.slug)}')" class="px-2.5 py-1 rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-50 font-bold">Edytuj</button>
+            <button type="button" onclick="deleteCategoryBySlug('${escapeXml(c.slug)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold">Usuń</button>
+          </div>
+        </div>
+      `
+      ).join('');
+    }
+
+    function startEditCategory(slug) {
+      const cat = window.CATEGORIES.find((c) => c.slug === slug);
+      if (!cat) return;
+      editingCategorySlug = slug;
+      document.getElementById('newCategoryNameInput').value = cat.name;
+      document.getElementById('adminCategoryFormTitle').textContent = `Edytuj kategorię: ${cat.name}`;
+      document.getElementById('submitCategoryFormBtn').textContent = 'Zapisz zmiany';
+      document.getElementById('cancelEditCategoryBtn')?.classList.remove('hidden');
+    }
+
+    function cancelEditCategory() {
+      editingCategorySlug = null;
+      document.getElementById('newCategoryNameInput').value = '';
+      document.getElementById('adminCategoryFormTitle').textContent = 'Nowa kategoria produktów';
+      document.getElementById('submitCategoryFormBtn').textContent = '+ Zapisz kategorię';
+      document.getElementById('cancelEditCategoryBtn')?.classList.add('hidden');
+    }
+
+    async function handleAdminSaveCategory(event) {
+      event.preventDefault();
+      const name = (document.getElementById('newCategoryNameInput')?.value || '').trim();
+      const slug = slugifyText(name) || 'kategoria';
+      if (!name) return;
+
+      try {
+        if (editingCategorySlug && editingCategorySlug !== slug) {
+          await window.angelFirebaseStore.deleteCategory(editingCategorySlug);
+        }
+        await window.angelFirebaseStore.saveCategory({ id: slug, slug, name });
+        cancelEditCategory();
+        showToast('Zapisano kategorię w bazie');
+      } catch (e) {
+        console.error(e);
+        showToast('Błąd zapisu kategorii');
+      }
+    }
+
+    async function deleteCategoryBySlug(slug) {
+      try {
+        if (editingCategorySlug === slug) cancelEditCategory();
+        await window.angelFirebaseStore.deleteCategory(slug);
+        if (state.category === slug) state.category = 'all';
+        showToast('Usunięto kategorię');
+      } catch (e) {
+        console.error(e);
+        showToast('Błąd usuwania kategorii');
+      }
+    }
+
+    function isCurrentUserAdmin() {
+      if (!state.currentUser || !state.currentUser.emailVerified) return false;
+      const email = normalizeEmail(state.currentUser.email);
+      return Boolean(email) && window.ADMIN_EMAILS.includes(email);
+    }
+
+    function syncAdminPanelAccessUI() {
+      const guardNotice = document.getElementById('adminGuardNotice');
+      const guardTitle = document.getElementById('adminGuardTitle');
+      const guardMsg = document.getElementById('adminGuardMessage');
+      const authContent = document.getElementById('adminAuthorizedContent');
+      if (!guardNotice || !authContent) return;
+
+      if (!state.currentUser || !state.currentUser.emailVerified) {
+        guardNotice.classList.remove('hidden');
+        authContent.classList.add('hidden');
+        if (guardTitle) guardTitle.textContent = 'Wymagane zweryfikowane logowanie administratora';
+        if (guardMsg) guardMsg.textContent = 'Zaloguj się przez e-mail i hasło na zweryfikowane konto administratora.';
+        return;
+      }
+
+      if (!isCurrentUserAdmin()) {
+        guardNotice.classList.remove('hidden');
+        authContent.classList.add('hidden');
+        if (guardTitle) guardTitle.textContent = 'Brak uprawnień administratora';
+        if (guardMsg) guardMsg.textContent = `Konto ${state.currentUser.email} nie posiada uprawnień administratora sklepu.`;
+        return;
+      }
+
+      guardNotice.classList.add('hidden');
+      authContent.classList.remove('hidden');
+      renderAllAdminLists();
+      switchAdminTab(state.adminTab);
+    }
+
+    function switchAdminTab(tab) {
+      state.adminTab = tab;
+      document.getElementById('adminProductSection')?.classList.toggle('hidden', tab !== 'product');
+      document.getElementById('adminCategorySection')?.classList.toggle('hidden', tab !== 'category');
+      document.getElementById('adminPromoSection')?.classList.toggle('hidden', tab !== 'promo');
+      document.getElementById('adminCarrierSection')?.classList.toggle('hidden', tab !== 'carrier');
+      document.getElementById('adminBannerSection')?.classList.toggle('hidden', tab !== 'banner');
+      document.getElementById('adminAdminsSection')?.classList.toggle('hidden', tab !== 'admins');
+
+      const map = {
+        product: 'adminTabProductBtn',
+        category: 'adminTabCategoryBtn',
+        promo: 'adminTabPromoBtn',
+        carrier: 'adminTabCarrierBtn',
+        banner: 'adminTabBannerBtn',
+        admins: 'adminTabAdminsBtn'
+      };
+      Object.entries(map).forEach(([key, btnId]) => {
+        const btn = document.getElementById(btnId);
+        if (btn) {
+          btn.className = key === tab ? 'py-2.5 px-2 rounded-xl bg-white text-zinc-900 shadow-xs transition-all' : 'py-2.5 px-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all';
+        }
+      });
+    }
+
+    function renderAllAdminLists() {
+      renderCategoriesUI();
+      renderDraftAdminSizes();
+      renderAdminProductsManageList();
+      renderPromoScopeInputs();
+      renderAdminPromoCodesList();
+      renderAdminCarriersList();
+      renderAdminBannersList();
+      renderAdminEmailsList();
+    }
+    window.renderAllAdminLists = renderAllAdminLists;
+
+    function setActiveScreen(screenName) {
+      state.view = screenName;
+      document.getElementById('catalogScreen')?.classList.toggle('hidden', screenName !== 'catalog');
+      document.getElementById('productDetailScreen')?.classList.toggle('hidden', screenName !== 'detail');
+      document.getElementById('checkoutScreen')?.classList.toggle('hidden', screenName !== 'checkout');
+      document.getElementById('adminPanelScreen')?.classList.toggle('hidden', screenName !== 'admin');
+      document.getElementById('clientOrdersStatusScreen')?.classList.toggle('hidden', screenName !== 'clientOrders');
+    }
+
+    function openAllCatalogScreen(event) {
+      if (event) event.preventDefault();
+      state.activeProductId = null;
+      state.category = 'all';
+      state.wishlistOnly = false;
+      setActiveScreen('catalog');
+      renderAllStoreUI();
+    }
+
+    function openAdminPanelScreen() {
+      if (window.location.hash !== '#panel-administratora') {
+        try { history.replaceState(null, '', '#panel-administratora'); } catch (_) {}
+      }
+      setActiveScreen('admin');
+      renderDraftAdminSizes();
+      updateAdminPricePreview();
+      syncAdminPanelAccessUI();
+    }
+
+    function openClientOrdersStatusScreen() {
+      if (window.location.hash !== '#statusy-zamówień-klientów') {
+        try { history.replaceState(null, '', '#statusy-zamówień-klientów'); } catch (_) {}
+      }
+      setActiveScreen('clientOrders');
+      syncClientOrdersScreen();
+    }
+
+    /* Pozostałe funkcje sklepu, produktów, rabatów, przewoźników, banerów i zamówień */
+    function computeProductPricing(basePrice, discountType, discountValue, priceHistory = []) {
+      const original = Math.max(0, Number(basePrice) || 0);
+      const dVal = Math.max(0, Number(discountValue) || 0);
+      let discountAmount = 0;
+      if (discountType === 'percent' && dVal > 0) discountAmount = Math.round(original * (Math.min(100, dVal) / 100));
+      else if (discountType === 'amount' && dVal > 0) discountAmount = Math.min(original, dVal);
+      const hasDiscount = discountAmount > 0 && original > 0;
+      const finalPrice = hasDiscount ? Math.max(0, original - discountAmount) : original;
+      const cutoff = Date.now() - THIRTY_DAYS_MS;
+      const recent = (Array.isArray(priceHistory) ? priceHistory : []).filter((e) => Number(e.recordedAt || 0) >= cutoff && Number(e.price) > 0).map((e) => Number(e.price));
+      if (finalPrice > 0) recent.push(finalPrice);
+      const lowest30d = recent.length > 0 ? Math.min(...recent) : null;
+      return { basePrice: original, finalPrice, hasDiscount, discountAmount, lowest30d };
+    }
+
+    function getEffectivePrice(p) {
+      return computeProductPricing(p.basePrice, p.discountType, p.discountValue, p.priceHistory).finalPrice;
+    }
+
+    function getStock(productId, size) {
+      const prod = window.PRODUCTS.find((p) => p.id === productId);
+      const found = prod?.sizes?.find((s) => s.label === size);
+      return found ? Math.max(0, Number(found.qty || 0)) : 0;
+    }
+
+    function getRemainingStock(productId, size) {
+      const inCart = state.cart.find((i) => i.id === productId && i.size === size)?.qty || 0;
+      return Math.max(0, getStock(productId, size) - inCart);
+    }
+
+    function addCustomAdminSize() {
+      const label = (document.getElementById('newSizeLabelInput')?.value || '').trim();
+      const qty = Math.max(0, Math.floor(Number(document.getElementById('newSizeQtyInput')?.value ?? 0)));
+      if (!label) return;
+      const existing = draftAdminSizes.find((s) => s.label.toLowerCase() === label.toLowerCase());
+      if (existing) existing.qty = qty;
+      else draftAdminSizes.push({ label, qty });
+      document.getElementById('newSizeLabelInput').value = '';
+      document.getElementById('newSizeQtyInput').value = '';
+      renderDraftAdminSizes();
+    }
+
+    function removeDraftAdminSize(idx) {
+      draftAdminSizes.splice(idx, 1);
+      renderDraftAdminSizes();
+    }
+
+    function renderDraftAdminSizes() {
+      const el = document.getElementById('adminCustomSizesList');
+      if (!el) return;
+      if (draftAdminSizes.length === 0) {
+        el.innerHTML = `<div class="text-xs text-zinc-500 py-1">Nie dodano jeszcze żadnego rozmiaru.</div>`;
+        return;
+      }
+      el.innerHTML = draftAdminSizes.map((s, idx) => `<div class="p-2.5 rounded-xl bg-white border border-zinc-200 flex items-center justify-between gap-2 text-xs"><span class="font-extrabold text-zinc-900">Rozmiar: ${escapeXml(s.label)} (${Number(s.qty) || 0} szt.)</span><button type="button" onclick="removeDraftAdminSize(${idx})" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">Usuń</button></div>`).join('');
+    }
+
+    function updateAdminPricePreview() {
+      const pricing = computeProductPricing(
+        document.getElementById('adminBasePrice')?.value || 0,
+        document.getElementById('adminDiscountType')?.value || 'none',
+        document.getElementById('adminDiscountValue')?.value || 0,
+        []
+      );
+      const summaryEl = document.getElementById('adminPriceLiveSummary');
+      if (!summaryEl) return;
+      summaryEl.innerHTML = pricing.hasDiscount
+        ? `<span class="text-rose-600 text-sm">${formatPLN(pricing.finalPrice)}</span><del class="text-zinc-400 line-through">${formatPLN(pricing.basePrice)}</del>`
+        : `<span class="text-zinc-900 text-sm">${formatPLN(pricing.finalPrice)}</span>`;
+    }
+
+    async function handleAdminImageFileChange(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        adminUploadedImageDataUrl = typeof reader.result === 'string' ? reader.result : '';
+        setAdminImagePreview(adminUploadedImageDataUrl);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleAdminImageUrlChange(urlVal) {
+      adminUploadedImageDataUrl = '';
+      setAdminImagePreview((urlVal || '').trim());
+    }
+
+    function setAdminImagePreview(src) {
+      const box = document.getElementById('adminImagePreviewBox');
+      const img = document.getElementById('adminImagePreviewImg');
+      if (!box || !img) return;
+      if (src) { img.src = src; box.classList.remove('hidden'); box.classList.add('flex'); }
+      else { img.src = ''; box.classList.add('hidden'); box.classList.remove('flex'); }
+    }
+
+    function startEditProduct(productId) {
+      const prod = window.PRODUCTS.find((p) => p.id === productId);
+      if (!prod) return;
+      editingProductId = productId;
+      switchAdminTab('product');
+      document.getElementById('adminProductFormTitle').textContent = `Edytuj towar: ${prod.name}`;
+      document.getElementById('submitProductFormBtn').textContent = 'Zapisz zmiany towaru';
+      document.getElementById('cancelEditProductBtn')?.classList.remove('hidden');
+      document.getElementById('adminProdName').value = prod.name;
+      document.getElementById('adminProdCategory').value = prod.category;
+      document.getElementById('adminProdDesc').value = prod.description || '';
+      document.getElementById('adminBasePrice').value = prod.basePrice;
+      document.getElementById('adminDiscountType').value = prod.discountType || 'none';
+      document.getElementById('adminDiscountValue').value = prod.discountValue || 0;
+      document.getElementById('adminProdImageUrl').value = String(prod.image || '').startsWith('data:') ? '' : (prod.image || '');
+      adminUploadedImageDataUrl = String(prod.image || '').startsWith('data:') ? prod.image : '';
+      setAdminImagePreview(prod.image || '');
+      draftAdminSizes = (prod.sizes || []).map((s) => ({ label: s.label, qty: Number(s.qty || 0) }));
+      renderDraftAdminSizes();
+      updateAdminPricePreview();
+    }
+
+    function cancelEditProduct() {
+      editingProductId = null;
+      document.getElementById('adminAddProductForm')?.reset();
+      adminUploadedImageDataUrl = '';
+      setAdminImagePreview('');
+      draftAdminSizes = [];
+      renderDraftAdminSizes();
+      updateAdminPricePreview();
+      document.getElementById('adminProductFormTitle').textContent = 'Dodaj nowy towar';
+      document.getElementById('submitProductFormBtn').textContent = 'Zapisz towar w sklepie';
+      document.getElementById('cancelEditProductBtn')?.classList.add('hidden');
+    }
+
+    async function handleAdminSaveProduct(event) {
+      event.preventDefault();
+      const name = (document.getElementById('adminProdName')?.value || '').trim();
+      const category = slugifyText(document.getElementById('adminProdCategory')?.value || '');
+      const description = (document.getElementById('adminProdDesc')?.value || '').trim();
+      const imageSrc = adminUploadedImageDataUrl || (document.getElementById('adminProdImageUrl')?.value || '').trim();
+      const basePrice = Math.max(1, Number(document.getElementById('adminBasePrice')?.value || 0));
+      const discountType = document.getElementById('adminDiscountType')?.value || 'none';
+      const discountValue = Math.max(0, Number(document.getElementById('adminDiscountValue')?.value || 0));
+      if (!name || !category || !imageSrc) return;
+
+      const nowTs = Date.now();
+      const existing = editingProductId ? window.PRODUCTS.find((p) => p.id === editingProductId) : null;
+      const pricing = computeProductPricing(basePrice, discountType, discountValue, existing?.priceHistory || []);
+      const prodObj = {
+        id: editingProductId || `prod-${nowTs}`,
+        name,
+        category,
+        description,
+        image: imageSrc,
+        basePrice,
+        discountType,
+        discountValue,
+        sizes: draftAdminSizes.map((s) => ({ label: s.label, qty: Number(s.qty || 0) })),
+        priceHistory: [...(existing?.priceHistory || []), { price: pricing.finalPrice, recordedAt: nowTs }],
+        createdAt: existing?.createdAt || nowTs
+      };
+      await window.angelFirebaseStore.saveProduct(prodObj);
+      cancelEditProduct();
+      showToast('Zapisano towar');
+    }
+
+    async function deleteProductById(productId) {
+      await window.angelFirebaseStore.deleteProduct(productId);
+      showToast('Usunięto towar');
+    }
+
+    function handleAdminProductsSearch(v) { state.adminProductSearch = v || ''; renderAdminProductsManageList(); }
+    function handleAdminProductsCategoryFilter(v) { state.adminProductCategory = v || 'all'; renderAdminProductsManageList(); }
+
+    function renderAdminProductsManageList() {
+      const listEl = document.getElementById('adminProductsManageList');
+      if (!listEl) return;
+      let list = [...window.PRODUCTS];
+      if (state.adminProductCategory !== 'all') list = list.filter((p) => slugifyText(p.category) === state.adminProductCategory);
+      const q = (state.adminProductSearch || '').trim().toLowerCase();
+      if (q) list = list.filter((p) => (p.name || '').toLowerCase().includes(q));
+      if (list.length === 0) {
+        listEl.innerHTML = `<div class="p-4 rounded-xl border border-zinc-200 text-xs text-zinc-500 text-center">Brak towarów.</div>`;
+        return;
+      }
+      listEl.innerHTML = list.map((p) => `<div class="p-3 rounded-xl border border-zinc-200 bg-white flex items-center justify-between gap-3 text-xs"><div class="min-w-0"><div class="font-bold text-zinc-900 truncate">${escapeXml(p.name)}</div><div class="text-[11px] text-zinc-500">${escapeXml(getCategoryLabel(p.category))} &bull; ${formatPLN(getEffectivePrice(p))}</div></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="startEditProduct('${escapeXml(p.id)}')" class="px-2.5 py-1 rounded-lg border border-zinc-200 font-bold">Edytuj</button><button type="button" onclick="deleteProductById('${escapeXml(p.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">Usuń</button></div></div>`).join('');
+    }
+
+    function renderPromoScopeInputs(selectedPromo = null) {
+      const scopeType = document.getElementById('promoScopeTypeField')?.value || 'single';
+      document.getElementById('promoScopeSingleBox')?.classList.toggle('hidden', scopeType !== 'single');
+      document.getElementById('promoScopeMultipleBox')?.classList.toggle('hidden', scopeType !== 'multiple');
+      document.getElementById('promoScopeCategoryBox')?.classList.toggle('hidden', scopeType !== 'category');
+      const singleSel = document.getElementById('promoSingleProductSelect');
+      if (singleSel) singleSel.innerHTML = window.PRODUCTS.length ? window.PRODUCTS.map((p) => `<option value="${escapeXml(p.id)}">${escapeXml(p.name)}</option>`).join('') : `<option value="">Brak towarów</option>`;
+      const multiBox = document.getElementById('promoMultipleProductsCheckboxes');
+      if (multiBox) {
+        const pre = new Set(selectedPromo?.productIds || []);
+        multiBox.innerHTML = window.PRODUCTS.length ? window.PRODUCTS.map((p) => `<label class="flex items-center gap-2 text-xs font-semibold p-1"><input type="checkbox" name="promoMultiProd" value="${escapeXml(p.id)}" ${pre.has(p.id) ? 'checked' : ''} /><span>${escapeXml(p.name)}</span></label>`).join('') : `<div class="text-xs text-zinc-500 p-2">Brak towarów</div>`;
+      }
+      const catSel = document.getElementById('promoCategorySelect');
+      if (catSel) catSel.innerHTML = window.CATEGORIES.length ? window.CATEGORIES.map((c) => `<option value="${escapeXml(c.slug)}">${escapeXml(c.name)}</option>`).join('') : `<option value="">Brak kategorii</option>`;
+    }
+
+    async function handleAdminSavePromoCode(event) {
+      event.preventDefault();
+      const code = (document.getElementById('promoCodeField')?.value || '').trim().toUpperCase();
+      const discountType = document.getElementById('promoDiscountTypeField')?.value || 'percent';
+      const value = Math.max(1, Number(document.getElementById('promoDiscountValueField')?.value || 0));
+      const scopeType = document.getElementById('promoScopeTypeField')?.value || 'single';
+      if (!code) return;
+      let productIds = [];
+      let categorySlug = '';
+      if (scopeType === 'single') productIds = [document.getElementById('promoSingleProductSelect')?.value || ''].filter(Boolean);
+      else if (scopeType === 'multiple') productIds = Array.from(document.querySelectorAll('input[name="promoMultiProd"]:checked')).map((el) => el.value);
+      else categorySlug = document.getElementById('promoCategorySelect')?.value || '';
+      await window.angelFirebaseStore.savePromo({ code, discountType, value, scopeType, productIds, categorySlug }, editingPromoCode);
+      editingPromoCode = null;
+      document.getElementById('promoCodeField').value = '';
+      showToast('Zapisano kod');
+    }
+
+    function renderAdminPromoCodesList() {
+      const el = document.getElementById('adminPromoCodesList');
+      if (!el) return;
+      el.innerHTML = window.PROMO_CODES.length ? window.PROMO_CODES.map((pr) => `<div class="p-3 rounded-xl border border-zinc-200 bg-white flex items-center justify-between gap-2 text-xs"><span class="font-black">${escapeXml(pr.code)}</span><button type="button" onclick="window.angelFirebaseStore.deletePromo('${escapeXml(pr.code)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">Usuń</button></div>`).join('') : `<div class="p-4 rounded-xl border border-zinc-200 text-xs text-zinc-500 text-center">Brak kodów rabatowych.</div>`;
+    }
+
+    async function handleAdminSaveCarrier(event) {
+      event.preventDefault();
+      const name = (document.getElementById('carrierNameInput')?.value || '').trim();
+      const lockerFee = Math.max(0, Number(document.getElementById('carrierLockerFeeInput')?.value || 0));
+      const courierFee = Math.max(0, Number(document.getElementById('carrierCourierFeeInput')?.value || 0));
+      const supportsLocker = Boolean(document.getElementById('carrierSupportsLockerCheckbox')?.checked);
+      const supportsCourier = Boolean(document.getElementById('carrierSupportsCourierCheckbox')?.checked);
+      if (!name || (!supportsLocker && !supportsCourier)) return;
+      await window.angelFirebaseStore.saveCarrier({ id: editingCarrierId || `carrier-${Date.now()}`, name, lockerFee, courierFee, supportsLocker, supportsCourier });
+      editingCarrierId = null;
+      document.getElementById('carrierNameInput').value = '';
+      showToast('Zapisano przewoźnika');
+    }
+
+    function renderAdminCarriersList() {
+      const el = document.getElementById('adminCarriersList');
+      if (!el) return;
+      el.innerHTML = window.CARRIERS.length ? window.CARRIERS.map((c) => `<div class="p-3 rounded-xl border border-zinc-200 bg-white flex items-center justify-between gap-2 text-xs"><span class="font-bold">${escapeXml(c.name)}</span><button type="button" onclick="window.angelFirebaseStore.deleteCarrier('${escapeXml(c.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">Usuń</button></div>`).join('') : `<div class="p-4 rounded-xl border border-zinc-200 text-xs text-zinc-500 text-center">Nie dodano jeszcze żadnego przewoźnika.</div>`;
+    }
+
+    async function handleAdminSaveBanner(event) {
+      event.preventDefault();
+      const text = (document.getElementById('adminBannerText')?.value || '').trim();
+      const code = (document.getElementById('adminBannerCode')?.value || '').trim().toUpperCase();
+      const theme = document.getElementById('adminBannerTheme')?.value || 'dark';
+      if (!text) return;
+      await window.angelFirebaseStore.saveBanner({ id: editingBannerId || `banner-${Date.now()}`, text, code, theme, active: true });
+      editingBannerId = null;
+      document.getElementById('adminAddBannerForm')?.reset();
+      showToast('Zapisano baner');
+    }
+
+    function renderAdminBannersList() {
+      const el = document.getElementById('adminBannersList');
+      if (!el) return;
+      el.innerHTML = window.BANNERS.length ? window.BANNERS.map((b) => `<div class="p-3 rounded-xl border border-zinc-200 bg-white flex items-center justify-between gap-2 text-xs"><span class="font-bold truncate">${escapeXml(b.text)}</span><button type="button" onclick="window.angelFirebaseStore.deleteBanner('${escapeXml(b.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">Usuń</button></div>`).join('') : `<div class="p-4 rounded-xl border border-zinc-200 text-xs text-zinc-500 text-center">Brak dodanych banerów.</div>`;
+    }
+
+    async function handleAdminSaveEmail(event) {
+      event.preventDefault();
+      const clean = normalizeEmail(document.getElementById('newAdminEmailInput')?.value || '');
+      if (!clean || !clean.includes('@')) return;
+      await window.angelFirebaseStore.saveAdminEmail(clean, editingAdminEmail);
+      editingAdminEmail = null;
+      document.getElementById('newAdminEmailInput').value = '';
+      showToast('Zapisano administratora');
+    }
+
+    function renderAdminEmailsList() {
+      const el = document.getElementById('adminEmailsList');
+      if (!el) return;
+      const cur = normalizeEmail(state.currentUser?.email);
+      el.innerHTML = window.ADMIN_EMAILS.length ? window.ADMIN_EMAILS.map((email) => `<div class="p-3 rounded-xl border border-zinc-200 bg-white flex items-center justify-between gap-2 text-xs"><span class="font-bold">${escapeXml(email)}</span>${email === cur ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Ty</span>' : `<button type="button" onclick="window.angelFirebaseStore.deleteAdminEmail('${escapeXml(email)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">Usuń</button>`}</div>`).join('') : `<div class="p-4 rounded-xl border border-zinc-200 text-xs text-zinc-500 text-center">Brak wpisów w kolekcji administratorów.</div>`;
+    }
+
+    function selectCategory(cat, ensureCatalog) {
+      state.category = cat;
+      if (ensureCatalog && state.view !== 'catalog') setActiveScreen('catalog');
+      renderCategoriesUI();
+      renderProductsGrid();
+    }
+
+    function handleSortChange(v) { state.sort = v; renderProductsGrid(); }
+    function toggleInStockOnly(c) { state.inStockOnly = Boolean(c); renderProductsGrid(); }
+    function toggleDiscountedOnly(c) { state.discountedOnly = Boolean(c); renderProductsGrid(); }
+    function handleSearch(v) { state.search = v; renderProductsGrid(); }
+    function clearSearch() { const i = document.getElementById('searchInput'); if (i) i.value = ''; handleSearch(''); }
+    function toggleWishlistOnly() { state.wishlistOnly = !state.wishlistOnly; renderProductsGrid(); }
+    function resetAllFilters() { state.category = 'all'; state.search = ''; state.wishlistOnly = false; state.inStockOnly = false; state.discountedOnly = false; renderCategoriesUI(); renderProductsGrid(); }
+
+    function renderProductsGrid() {
+      const grid = document.getElementById('productsGrid');
+      const empty = document.getElementById('emptyState');
+      const sub = document.getElementById('catalogSubheading');
+      if (!grid || !empty) return;
+      let list = [...window.PRODUCTS];
+      if (state.category !== 'all') list = list.filter((p) => slugifyText(p.category) === state.category);
+      if (state.wishlistOnly) list = list.filter((p) => state.wishlist.includes(p.id));
+      const q = (state.search || '').trim().toLowerCase();
+      if (q) list = list.filter((p) => (p.name || '').toLowerCase().includes(q));
+      if (sub) sub.textContent = window.PRODUCTS.length === 0 ? 'Brak dodanych towarów w katalogu' : `Wyświetlanie ${list.length} z ${window.PRODUCTS.length} towarów`;
+      if (list.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map((p) => `<article class="card-hover bg-white rounded-3xl border border-zinc-200 p-4 space-y-2"><div class="aspect-[4/3] rounded-2xl bg-zinc-100 overflow-hidden"><img src="${escapeXml(p.image)}" alt="${escapeXml(p.name)}" class="w-full h-full object-cover" /></div><div class="text-[11px] font-bold uppercase text-zinc-400">${escapeXml(getCategoryLabel(p.category))}</div><h3 class="font-extrabold text-base text-zinc-900">${escapeXml(p.name)}</h3><div class="text-lg font-black text-zinc-900">${formatPLN(getEffectivePrice(p))}</div></article>`).join('');
+    }
+
+    function openAuthModal(tab = 'login') {
+      switchAuthTab(tab);
+      renderAuthModalState();
+      const o = document.getElementById('authModalOverlay');
+      o?.classList.remove('hidden'); o?.classList.add('flex');
+    }
+    function closeAuthModal() {
+      const o = document.getElementById('authModalOverlay');
+      o?.classList.add('hidden'); o?.classList.remove('flex');
+    }
+    function switchAuthTab(tab) {
+      document.getElementById('loginForm')?.classList.toggle('hidden', tab !== 'login');
+      document.getElementById('registerForm')?.classList.toggle('hidden', tab === 'login');
+    }
+    function renderAuthModalState() {
+      const logged = document.getElementById('authLoggedInView');
+      const forms = document.getElementById('authFormsView');
+      if (!logged || !forms) return;
+      const ok = Boolean(state.currentUser && state.currentUser.emailVerified);
+      logged.classList.toggle('hidden', !ok);
+      forms.classList.toggle('hidden', ok);
+      if (ok) {
+        document.getElementById('authUserName').textContent = state.currentUser.displayName || state.currentUser.email;
+        document.getElementById('authUserEmail').textContent = state.currentUser.email || '';
+        const admin = isCurrentUserAdmin();
+        document.getElementById('authUserRoleBadge').textContent = admin ? 'Rola: Administrator' : 'Rola: Klient';
+        document.getElementById('openStoreMgmtFromAccountBtn')?.classList.toggle('hidden', !admin);
+        document.getElementById('openClientOrdersFromAccountBtn')?.classList.toggle('hidden', !admin);
+      }
+    }
+
+    async function handleEmailLogin(e) {
+      e.preventDefault();
+      try {
+        await window.angelFirebaseAuth.loginWithEmail(document.getElementById('loginEmail').value.trim(), document.getElementById('loginPassword').value);
+        closeAuthModal();
+        showToast('Zalogowano');
+      } catch (err) {
+        const el = document.getElementById('authErrorText');
+        if (el) { el.textContent = err?.message || 'Błąd logowania'; el.classList.remove('hidden'); }
+      }
+    }
+
+    async function handleEmailRegister(e) {
+      e.preventDefault();
+      await window.angelFirebaseAuth.registerWithEmail(document.getElementById('registerName').value.trim(), document.getElementById('registerEmail').value.trim(), document.getElementById('registerPassword').value);
+      showToast('Wysłano link weryfikacyjny');
+    }
+
+    async function handleLogout() {
+      await window.angelFirebaseAuth.logoutUser();
+      closeAuthModal();
+      showToast('Wylogowano');
+    }
+
+    function openCartDrawer() {
+      const o = document.getElementById('cartDrawerOverlay');
+      const b = document.getElementById('cartBackdrop');
+      const p = document.getElementById('cartPanel');
+      o?.classList.remove('hidden');
+      requestAnimationFrame(() => { b?.classList.remove('opacity-0'); p?.classList.remove('translate-x-full'); });
+    }
+    function closeCartDrawer() {
+      const o = document.getElementById('cartDrawerOverlay');
+      const b = document.getElementById('cartBackdrop');
+      const p = document.getElementById('cartPanel');
+      b?.classList.add('opacity-0'); p?.classList.add('translate-x-full');
+      setTimeout(() => o?.classList.add('hidden'), 300);
+    }
+
+    function openOrdersModal() {
+      const listEl = document.getElementById('ordersHistoryList');
+      if (listEl) listEl.innerHTML = state.orders.length ? state.orders.map((o) => `<div class="p-4 rounded-2xl border border-zinc-200 text-xs font-bold">${escapeXml(o.id)} — ${escapeXml(o.status || 'Zamówiono')}</div>`).join('') : `<div class="text-center py-8 text-sm text-zinc-500">Brak zamówień.</div>`;
+      const o = document.getElementById('ordersModalOverlay');
+      o?.classList.remove('hidden'); o?.classList.add('flex');
+    }
+    function closeOrdersModal() {
+      const o = document.getElementById('ordersModalOverlay');
+      o?.classList.add('hidden'); o?.classList.remove('flex');
+    }
+    function syncClientOrdersScreen() {
+      const g = document.getElementById('clientOrdersGuardNotice');
+      const c = document.getElementById('clientOrdersAuthorizedContent');
+      if (!g || !c) return;
+      g.classList.toggle('hidden', isCurrentUserAdmin());
+      c.classList.toggle('hidden', !isCurrentUserAdmin());
+    }
+
+    function renderAllStoreUI() {
+      renderTopBanners();
+      renderCategoriesUI();
+      renderProductsGrid();
+      renderAuthModalState();
+      const dot = document.getElementById('authAvatarDot');
+      const lbl = document.getElementById('authNavLabel');
+      if (state.currentUser && state.currentUser.emailVerified) {
+        if (lbl) lbl.textContent = state.currentUser.displayName || state.currentUser.email;
+        if (dot) dot.className = isCurrentUserAdmin() ? 'w-2 h-2 rounded-full bg-rose-500' : 'w-2 h-2 rounded-full bg-emerald-500';
+      } else {
+        if (lbl) lbl.textContent = 'Zaloguj';
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-zinc-300';
+      }
+      if (state.view === 'admin') syncAdminPanelAccessUI();
+      if (state.view === 'clientOrders') syncClientOrdersScreen();
+    }
+
+    window.renderAllStoreUI = renderAllStoreUI;
+  </script>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
     import {
@@ -1194,7 +1557,6 @@
       getFirestore,
       collection,
       doc,
-      getDoc,
       getDocs,
       setDoc,
       deleteDoc,
@@ -1214,332 +1576,187 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const COLS = {
-      products: "products",
-      categories: "categories",
-      promos: "promos",
-      carriers: "carriers",
-      banners: "banners",
-      admins: "admins",
-      orders: "orders"
-    };
-    const profileNamesDocRef = doc(db, "store_meta", "profile_names");
-
-    let bypassNextAuthChange = false;
-
-    function slugifyCategoryId(raw) {
-      const base = String(raw || "kategoria")
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "");
-      return base || "kategoria";
+    function slug(v) {
+      return String(v || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
     }
 
-    function normalizeCategoryDoc(docId, data) {
-      const name = String(data?.name ?? data?.label ?? data?.title ?? docId ?? "").trim();
-      const slug = String(data?.slug || slugifyCategoryId(name || docId));
-      return {
-        ...data,
-        id: data?.id || slug,
-        slug,
-        name
-      };
-    }
-
-    function normalizeProductDoc(docId, data) {
-      return {
-        ...data,
-        id: data?.id || docId
-      };
-    }
-
-    function normalizePromoDoc(docId, data) {
-      const code = String(data?.code || decodeURIComponent(docId) || "").trim().toUpperCase();
-      return {
-        ...data,
-        code
-      };
-    }
-
-    function normalizeCarrierDoc(docId, data) {
-      return {
-        ...data,
-        id: data?.id || docId
-      };
-    }
-
-    function normalizeBannerDoc(docId, data) {
-      return {
-        ...data,
-        id: data?.id || docId
-      };
-    }
-
-    function normalizeOrderDoc(docId, data) {
-      return {
-        ...data,
-        id: data?.id || decodeURIComponent(docId) || docId
-      };
-    }
-
-    async function readCollectionDocs(colName, mapper) {
-      const snap = await getDocs(collection(db, colName));
-      return snap.docs.map((d) => (mapper ? mapper(d.id, d.data()) : { id: d.id, ...d.data() }));
-    }
-
-    function subscribeCollection(colName, onChange, mapper) {
-      return onSnapshot(
-        collection(db, colName),
-        (snap) => {
-          if (typeof onChange === "function") {
-            const items = snap.docs.map((d) => (mapper ? mapper(d.id, d.data()) : { id: d.id, ...d.data() }));
-            onChange(items);
-          }
-        },
-        (err) => {
-          console.warn(`Firestore snapshot (${colName}):`, err);
-        }
-      );
-    }
-
-    function triggerStoreRefresh(partial = {}) {
-      if (typeof window.onAngelCollectionsUpdated === "function") {
-        window.onAngelCollectionsUpdated(partial);
+    function pick(...vals) {
+      for (const v of vals) {
+        if (typeof v === "string" && v.trim() !== "") return v.trim();
+        if (typeof v === "number" && !Number.isNaN(v)) return String(v);
       }
+      return "";
+    }
+
+    function mapCategory(docId, data = {}) {
+      const dec = decodeURIComponent(String(docId || ""));
+      const name = pick(data?.name, data?.label, data?.title, data?.categoryName, data?.category, dec);
+      const s = slug(pick(data?.slug, data?.id, name, dec)) || slug(dec) || "kategoria";
+      return { ...data, id: s, slug: s, name: name || s };
+    }
+
+    function mapProduct(docId, data = {}) {
+      const id = pick(data?.id, docId, `prod-${Date.now()}`);
+      const name = pick(data?.name, data?.title, "Produkt");
+      const rawCat = data?.category ?? data?.categorySlug ?? data?.categoryName ?? "";
+      const catStr = typeof rawCat === "object" && rawCat ? pick(rawCat.slug, rawCat.id, rawCat.name) : String(rawCat || "");
+      return {
+        ...data,
+        id,
+        name,
+        category: slug(catStr) || catStr,
+        image: pick(data?.image, data?.imageUrl, data?.img, ""),
+        basePrice: Number(data?.basePrice ?? data?.price ?? 0) || 0,
+        discountType: data?.discountType || "none",
+        discountValue: Number(data?.discountValue || 0) || 0,
+        sizes: Array.isArray(data?.sizes) ? data.sizes : [],
+        priceHistory: Array.isArray(data?.priceHistory) ? data.priceHistory : [],
+        createdAt: Number(data?.createdAt || data?.updatedAt || Date.now())
+      };
+    }
+
+    function mapPromo(docId, data = {}) {
+      return { ...data, code: pick(data?.code, decodeURIComponent(String(docId || "")), docId).toUpperCase() };
+    }
+
+    function mapCarrier(docId, data = {}) {
+      return { ...data, id: pick(data?.id, docId), name: pick(data?.name, data?.title, docId) };
+    }
+
+    function mapBanner(docId, data = {}) {
+      return { ...data, id: pick(data?.id, docId), text: pick(data?.text, data?.title, ""), theme: data?.theme || "dark", active: data?.active !== false };
+    }
+
+    function mapOrder(docId, data = {}) {
+      return { ...data, id: pick(data?.id, decodeURIComponent(String(docId || "")), docId), status: pick(data?.status, "Zamówiono"), updatedAt: Number(data?.updatedAt || Date.now()) };
+    }
+
+    function mapAdmin(docId, data = {}) {
+      return pick(data?.email, decodeURIComponent(String(docId || "")), docId).toLowerCase();
     }
 
     window.angelFirebaseStore = {
       db,
-      COLS,
-      saveProduct: async (product) => {
-        const id = String(product?.id || `prod-${Date.now()}`);
-        await setDoc(doc(db, COLS.products, id), { ...product, id, updatedAt: Date.now() });
+      saveCategory: async (c) => {
+        const name = typeof c === "string" ? c.trim() : pick(c?.name, c?.label, c?.slug);
+        const s = slug(name) || "kategoria";
+        await setDoc(doc(db, "categories", s), { id: s, slug: s, name: name || s, updatedAt: Date.now() });
       },
-      deleteProduct: async (productId) => {
-        await deleteDoc(doc(db, COLS.products, String(productId)));
-      },
-      saveCategory: async (category) => {
-        const rawName = typeof category === "string" ? category : (category?.name || "");
-        const slug = String(category?.slug || category?.id || slugifyCategoryId(rawName));
-        const name = String(rawName || slug).trim();
-        await setDoc(doc(db, COLS.categories, slug), {
-          ...(typeof category === "object" ? category : {}),
-          id: slug,
-          slug,
-          name,
-          updatedAt: Date.now()
-        });
-      },
-      deleteCategory: async (slugOrName) => {
-        const slug = slugifyCategoryId(slugOrName);
-        await deleteDoc(doc(db, COLS.categories, slug));
-      },
-      savePromo: async (promo, oldCode = null) => {
-        const code = String(promo?.code || "").trim().toUpperCase();
-        const prevCode = oldCode ? String(oldCode).trim().toUpperCase() : null;
-        if (prevCode && prevCode !== code) {
-          await deleteDoc(doc(db, COLS.promos, encodeURIComponent(prevCode)));
+      deleteCategory: async (val) => {
+        const raw = String(val || "").trim();
+        const s = slug(raw);
+        const snap = await getDocs(collection(db, "categories"));
+        for (const d of snap.docs) {
+          if (d.id === raw || (s && (d.id === s || slug(d.data()?.slug || d.data()?.id) === s))) {
+            await deleteDoc(doc(db, "categories", d.id));
+          }
         }
-        await setDoc(doc(db, COLS.promos, encodeURIComponent(code)), { ...promo, code, updatedAt: Date.now() });
+      },
+      saveProduct: async (p) => {
+        const mp = mapProduct(p?.id || `prod-${Date.now()}`, p);
+        await setDoc(doc(db, "products", mp.id), { ...mp, updatedAt: Date.now() });
+      },
+      deleteProduct: async (id) => {
+        await deleteDoc(doc(db, "products", String(id)));
+      },
+      savePromo: async (pr, oldCode = null) => {
+        const code = String(pr.code || "").trim().toUpperCase();
+        if (oldCode && oldCode.toUpperCase() !== code) await deleteDoc(doc(db, "promos", encodeURIComponent(oldCode.toUpperCase())));
+        await setDoc(doc(db, "promos", encodeURIComponent(code)), { ...pr, code, updatedAt: Date.now() });
       },
       deletePromo: async (code) => {
-        const cleanCode = String(code || "").trim().toUpperCase();
-        await deleteDoc(doc(db, COLS.promos, encodeURIComponent(cleanCode)));
+        await deleteDoc(doc(db, "promos", encodeURIComponent(String(code || "").toUpperCase())));
       },
-      saveCarrier: async (carrier) => {
-        const id = String(carrier?.id || `carrier-${Date.now()}`);
-        await setDoc(doc(db, COLS.carriers, id), { ...carrier, id, updatedAt: Date.now() });
+      saveCarrier: async (c) => {
+        await setDoc(doc(db, "carriers", String(c.id)), { ...c, updatedAt: Date.now() });
       },
-      deleteCarrier: async (carrierId) => {
-        await deleteDoc(doc(db, COLS.carriers, String(carrierId)));
+      deleteCarrier: async (id) => {
+        await deleteDoc(doc(db, "carriers", String(id)));
       },
-      saveBanner: async (banner) => {
-        const id = String(banner?.id || `banner-${Date.now()}`);
-        await setDoc(doc(db, COLS.banners, id), { ...banner, id, updatedAt: Date.now() });
+      saveBanner: async (b) => {
+        await setDoc(doc(db, "banners", String(b.id)), { ...b, updatedAt: Date.now() });
       },
-      deleteBanner: async (bannerId) => {
-        await deleteDoc(doc(db, COLS.banners, String(bannerId)));
+      deleteBanner: async (id) => {
+        await deleteDoc(doc(db, "banners", String(id)));
       },
       saveAdminEmail: async (email, oldEmail = null) => {
         const clean = String(email || "").trim().toLowerCase();
-        const prev = oldEmail ? String(oldEmail).trim().toLowerCase() : null;
-        if (prev && prev !== clean) {
-          await deleteDoc(doc(db, COLS.admins, encodeURIComponent(prev)));
-        }
-        await setDoc(doc(db, COLS.admins, encodeURIComponent(clean)), { email: clean, updatedAt: Date.now() });
+        if (oldEmail && oldEmail.toLowerCase() !== clean) await deleteDoc(doc(db, "admins", encodeURIComponent(oldEmail.toLowerCase())));
+        await setDoc(doc(db, "admins", encodeURIComponent(clean)), { email: clean, updatedAt: Date.now() });
       },
       deleteAdminEmail: async (email) => {
-        const clean = String(email || "").trim().toLowerCase();
-        await deleteDoc(doc(db, COLS.admins, encodeURIComponent(clean)));
-      },
-      saveOrder: async (order) => {
-        const safeId = encodeURIComponent(order?.id || `order-${Date.now()}`);
-        await setDoc(doc(db, COLS.orders, safeId), { ...order, updatedAt: Date.now() });
-      },
-      saveProfileNames: async (profileNames) => {
-        await setDoc(profileNamesDocRef, { map: profileNames || {}, updatedAt: Date.now() });
-      },
-      loadAllCollections: async () => {
-        const [products, categories, promos, carriers, banners, adminDocs, orders, profilesSnap] = await Promise.all([
-          readCollectionDocs(COLS.products, normalizeProductDoc),
-          readCollectionDocs(COLS.categories, normalizeCategoryDoc),
-          readCollectionDocs(COLS.promos, normalizePromoDoc),
-          readCollectionDocs(COLS.carriers, normalizeCarrierDoc),
-          readCollectionDocs(COLS.banners, normalizeBannerDoc),
-          readCollectionDocs(COLS.admins),
-          readCollectionDocs(COLS.orders, normalizeOrderDoc),
-          getDoc(profileNamesDocRef)
-        ]);
-        const admins = adminDocs
-          .map((a) => String(a?.email || decodeURIComponent(a?.id || "")).trim().toLowerCase())
-          .filter(Boolean);
-        const profileNames = profilesSnap.exists() ? (profilesSnap.data()?.map || {}) : {};
-        return {
-          products,
-          categories,
-          promos,
-          carriers,
-          banners,
-          admins,
-          orders,
-          profileNames
-        };
-      },
-      subscribeToCollections: (handlers = {}) => {
-        const unsubs = [
-          subscribeCollection(COLS.products, (items) => {
-            handlers.onProducts?.(items);
-            triggerStoreRefresh({ products: items });
-          }, normalizeProductDoc),
-          subscribeCollection(COLS.categories, (items) => {
-            handlers.onCategories?.(items);
-            triggerStoreRefresh({ categories: items });
-          }, normalizeCategoryDoc),
-          subscribeCollection(COLS.promos, (items) => {
-            handlers.onPromos?.(items);
-            triggerStoreRefresh({ promos: items });
-          }, normalizePromoDoc),
-          subscribeCollection(COLS.carriers, (items) => {
-            handlers.onCarriers?.(items);
-            triggerStoreRefresh({ carriers: items });
-          }, normalizeCarrierDoc),
-          subscribeCollection(COLS.banners, (items) => {
-            handlers.onBanners?.(items);
-            triggerStoreRefresh({ banners: items });
-          }, normalizeBannerDoc),
-          subscribeCollection(COLS.admins, (items) => {
-            const admins = items
-              .map((a) => String(a?.email || decodeURIComponent(a?.id || "")).trim().toLowerCase())
-              .filter(Boolean);
-            handlers.onAdmins?.(admins);
-            triggerStoreRefresh({ admins });
-          }),
-          subscribeCollection(COLS.orders, (items) => {
-            handlers.onOrders?.(items);
-            triggerStoreRefresh({ orders: items });
-          }, normalizeOrderDoc),
-          onSnapshot(profileNamesDocRef, (snap) => {
-            const map = snap.exists() ? (snap.data()?.map || {}) : {};
-            handlers.onProfileNames?.(map);
-            triggerStoreRefresh({ profileNames: map });
-          }, (err) => {
-            console.warn("Firestore snapshot (store_meta/profile_names):", err);
-          })
-        ];
-        return () => unsubs.forEach((fn) => typeof fn === "function" && fn());
-      },
-      saveUserWorkspace: async (uid, workspacePayload) => {
-        if (!uid) return;
-        const userRef = doc(db, "angel_kicks_users", uid);
-        await setDoc(userRef, {
-          ...workspacePayload,
-          updatedAt: Date.now()
-        }, { merge: true });
-      },
-      loadUserWorkspace: async (uid) => {
-        if (!uid) return null;
-        const userRef = doc(db, "angel_kicks_users", uid);
-        const snap = await getDoc(userRef);
-        return snap.exists() ? snap.data() : null;
+        await deleteDoc(doc(db, "admins", encodeURIComponent(String(email || "").trim().toLowerCase())));
       }
     };
 
     window.angelFirebaseAuth = {
-      auth,
-      registerWithEmail: async (name, email, password) => {
-        bypassNextAuthChange = true;
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
-        if (name && cred.user) {
-          await updateProfile(cred.user, { displayName: name });
-        }
-        if (cred.user) {
-          await sendEmailVerification(cred.user);
-        }
-        await signOut(auth);
-        bypassNextAuthChange = false;
-        return cred.user;
-      },
       loginWithEmail: async (email, password) => {
-        bypassNextAuthChange = true;
         const cred = await signInWithEmailAndPassword(auth, email, password);
         if (!cred.user.emailVerified) {
           await sendEmailVerification(cred.user);
           await signOut(auth);
-          bypassNextAuthChange = false;
-          const err = new Error("Email not verified");
-          err.code = "auth/email-not-verified";
-          err.unverifiedEmail = cred.user.email;
-          throw err;
-        }
-        bypassNextAuthChange = false;
-        if (typeof window.handleAuthStateChange === "function") {
-          window.handleAuthStateChange(cred.user);
+          throw new Error("Zweryfikuj adres e-mail przed zalogowaniem.");
         }
         return cred.user;
       },
-      updateUserDisplayName: async (newName) => {
-        if (auth.currentUser) {
-          await updateProfile(auth.currentUser, { displayName: newName });
-          await auth.currentUser.reload();
-          if (typeof window.handleAuthStateChange === "function") {
-            window.handleAuthStateChange(auth.currentUser);
-          }
-        }
-      },
-      resendVerificationForCredentials: async (email, password) => {
-        bypassNextAuthChange = true;
-        const cred = await signInWithEmailAndPassword(auth, email, password);
-        if (!cred.user.emailVerified) {
-          await sendEmailVerification(cred.user);
-        }
+      registerWithEmail: async (name, email, password) => {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        if (name) await updateProfile(cred.user, { displayName: name });
+        await sendEmailVerification(cred.user);
         await signOut(auth);
-        bypassNextAuthChange = false;
       },
       logoutUser: async () => {
         await signOut(auth);
-        if (typeof window.handleAuthStateChange === "function") {
-          window.handleAuthStateChange(null);
-        }
       }
     };
 
     onAuthStateChanged(auth, async (user) => {
-      if (bypassNextAuthChange) return;
       if (user && !user.emailVerified) {
         await signOut(auth);
-        if (typeof window.handleAuthStateChange === "function") {
-          window.handleAuthStateChange(null);
-        }
-        return;
+        window.state.currentUser = null;
+      } else {
+        window.state.currentUser = user || null;
       }
-      if (typeof window.handleAuthStateChange === "function") {
-        window.handleAuthStateChange(user);
-      }
+      window.renderAllStoreUI?.();
     });
-  </script>
 
-  <script src="script.js"></script>
+    onSnapshot(collection(db, "categories"), (snap) => {
+      window.CATEGORIES = snap.docs.map((d) => mapCategory(d.id, d.data()));
+      window.renderAllStoreUI?.();
+    });
+    onSnapshot(collection(db, "products"), (snap) => {
+      window.PRODUCTS = snap.docs.map((d) => mapProduct(d.id, d.data()));
+      window.renderAllStoreUI?.();
+    });
+    onSnapshot(collection(db, "promos"), (snap) => {
+      window.PROMO_CODES = snap.docs.map((d) => mapPromo(d.id, d.data()));
+      window.renderAllStoreUI?.();
+    });
+    onSnapshot(collection(db, "carriers"), (snap) => {
+      window.CARRIERS = snap.docs.map((d) => mapCarrier(d.id, d.data()));
+      window.renderAllStoreUI?.();
+    });
+    onSnapshot(collection(db, "banners"), (snap) => {
+      window.BANNERS = snap.docs.map((d) => mapBanner(d.id, d.data()));
+      window.renderAllStoreUI?.();
+    });
+    onSnapshot(collection(db, "admins"), (snap) => {
+      window.ADMIN_EMAILS = snap.docs.map((d) => mapAdmin(d.id, d.data())).filter(Boolean);
+      window.renderAllStoreUI?.();
+    });
+    onSnapshot(collection(db, "orders"), (snap) => {
+      window.state.orders = snap.docs.map((d) => mapOrder(d.id, d.data())).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      window.renderAllStoreUI?.();
+    });
+
+    const rawHash = decodeURIComponent(window.location.hash || "").replace(/^#/, "").trim();
+    if (rawHash === "panel-administratora") {
+      window.openAdminPanelScreen?.();
+    } else if (rawHash === "statusy-zamówień-klientów" || rawHash === "statusy-zamowien-klientow") {
+      window.openClientOrdersStatusScreen?.();
+    } else {
+      window.renderAllStoreUI?.();
+    }
+  </script>
 </body>
 </html>
