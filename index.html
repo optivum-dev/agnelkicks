@@ -3302,9 +3302,12 @@
     function updateOrdersBadge() {
       const badge = document.getElementById('ordersCountBadge');
       if (!badge) return;
-      const count = isCurrentUserAdmin() ? state.orders.length : getOrdersForClientView().length;
-      badge.textContent = String(count);
-      badge.classList.toggle('hidden', count === 0);
+      const sourceOrders = isCurrentUserAdmin() ? state.orders : getOrdersForClientView();
+      const activeCount = sourceOrders.filter(
+        (ord) => String(ord?.status || '').trim().toLowerCase() !== 'anulowane'
+      ).length;
+      badge.textContent = String(activeCount);
+      badge.classList.toggle('hidden', activeCount === 0);
     }
 
     function openClientOrdersStatusScreen() {
@@ -4699,44 +4702,60 @@
       const id = pick(data?.id, docId, `prod-${Date.now()}`);
       const name = pick(data?.name, data?.title, data?.nazwa, "Produkt");
       const rawCat = pick(data?.category, data?.categorySlug, data?.kategoria);
-      const category = slug(rawCat) || rawCat || "";
-      const rawSub = pick(data?.subcategory, data?.subcategorySlug, data?.podkategoria);
-      const subcategory = slug(rawSub) || rawSub || "";
-      const description = pick(data?.description, data?.desc, data?.opis);
-      const image = pick(data?.image, data?.imageUrl, data?.img, data?.photo, data?.thumbnail);
-      const basePrice = Math.max(0, Math.round(Number(data?.basePrice ?? data?.price ?? 0) || 0));
+      const cat = slug(rawCat) || rawCat;
+      const rawSubcat = pick(data?.subcategory, data?.subCategory, data?.subcategorySlug, data?.podkategoria);
+      const subcat = slug(rawSubcat) || rawSubcat;
+      const image = pick(data?.image, data?.imageUrl, data?.img, data?.photo, data?.thumbnail, "");
+      const basePrice = Math.max(0, Number(data?.basePrice ?? data?.price ?? 0) || 0);
       const discountType = data?.discountType || "none";
-      const discountValue = Math.max(0, Number(data?.discountValue) || 0);
-      const sizes = Array.isArray(data?.sizes)
-        ? data.sizes.map((s) => ({ label: String(s?.label ?? s?.size ?? ""), qty: Math.max(0, Math.floor(Number(s?.qty ?? s?.stock ?? 0) || 0)) })).filter((s) => s.label)
-        : [];
-      const priceHistory = Array.isArray(data?.priceHistory) ? data.priceHistory : [];
-      const createdAt = Number(data?.createdAt || 0) || Date.now();
-      return { ...data, id, name, category, subcategory, description, image, basePrice, discountType, discountValue, sizes, priceHistory, createdAt };
-    }
+      const discountValue = Math.max(0, Number(data?.discountValue ?? 0) || 0);
 
-    function mapPromo(docId, data = {}) {
-      const code = pick(data?.code, docId).toUpperCase();
-      return {
-        ...data,
-        code,
-        discountType: data?.discountType || "percent",
-        value: Math.max(1, Number(data?.value) || 1),
-        scopeType: data?.scopeType || "single",
-        productIds: Array.isArray(data?.productIds) ? data.productIds : [],
-        categorySlug: data?.categorySlug ? slug(data.categorySlug) : ""
-      };
-    }
+      let sizes = [];
+      if (Array.isArray(data?.sizes)) {
+        sizes = data.sizes.map((s) =>
+          typeof s === "string"
+            ? { label: s, qty: 1 }
+            : { label: String(s?.label ?? s?.size ?? ""), qty: Math.max(0, Math.floor(Number(s?.qty ?? s?.stock ?? 0) || 0)) }
+        ).filter((s) => s.label);
+      }
 
-    function mapCarrier(docId, data = {}) {
-      const id = pick(data?.id, docId);
-      const name = pick(data?.name, data?.title, id);
       return {
         ...data,
         id,
         name,
-        lockerFee: Math.max(0, Number(data?.lockerFee) || 0),
-        courierFee: Math.max(0, Number(data?.courierFee) || 0),
+        category: cat,
+        subcategory: subcat,
+        description: pick(data?.description, data?.desc, data?.opis, ""),
+        image,
+        basePrice,
+        discountType,
+        discountValue,
+        priceHistory: Array.isArray(data?.priceHistory) ? data.priceHistory : [],
+        sizes,
+        createdAt: Number(data?.createdAt || 0) || Date.now()
+      };
+    }
+
+    function mapPromo(docId, data = {}) {
+      const code = pick(data?.code, decodeURIComponent(String(docId || ""))).toUpperCase();
+      return {
+        ...data,
+        code,
+        discountType: data?.discountType || "percent",
+        value: Number(data?.value || 0),
+        scopeType: data?.scopeType || "single",
+        productIds: Array.isArray(data?.productIds) ? data.productIds : [],
+        categorySlug: slug(data?.categorySlug || "")
+      };
+    }
+
+    function mapCarrier(docId, data = {}) {
+      return {
+        ...data,
+        id: pick(data?.id, docId),
+        name: pick(data?.name, data?.title, "Przewoźnik"),
+        lockerFee: Number(data?.lockerFee ?? 14),
+        courierFee: Number(data?.courierFee ?? 24),
         supportsLocker: data?.supportsLocker !== false,
         supportsCourier: data?.supportsCourier !== false
       };
@@ -4746,188 +4765,32 @@
       return {
         ...data,
         id: pick(data?.id, docId),
-        text: pick(data?.text, data?.title, data?.message),
-        code: pick(data?.code).toUpperCase(),
+        text: pick(data?.text, data?.title, ""),
+        code: pick(data?.code, "").toUpperCase(),
         theme: data?.theme || "dark",
         active: data?.active !== false
       };
     }
 
     function mapOrder(docId, data = {}) {
-      const status = data?.status || "Zamówiono";
-      const createdAt = Number(data?.createdAt || 0) || Date.now();
-      const updatedAt = Number(data?.updatedAt || createdAt) || createdAt;
-      const cancelledAt = status === "Anulowane"
-        ? (Number(data?.cancelledAt || 0) || updatedAt)
-        : null;
       return {
         ...data,
-        id: pick(data?.id, docId),
-        status,
-        cancelledAt,
-        createdAt,
-        updatedAt
+        id: pick(data?.id, decodeURIComponent(String(docId || "")), `#AK-${Date.now()}`),
+        status: pick(data?.status, "Zamówiono"),
+        cancelledAt: data?.cancelledAt ? Number(data.cancelledAt) : null,
+        date: pick(data?.date, ""),
+        createdAt: Number(data?.createdAt || 0) || Date.now(),
+        updatedAt: Number(data?.updatedAt || data?.createdAt || 0) || Date.now(),
+        customerUid: pick(data?.customerUid, ""),
+        customerName: pick(data?.customerName, "Klient"),
+        customerEmail: pick(data?.customerEmail, "").toLowerCase(),
+        delivery: pick(data?.delivery, ""),
+        items: Array.isArray(data?.items) ? data.items : [],
+        totals: data?.totals || { subtotal: 0, discount: 0, shippingFee: 0, total: 0 }
       };
     }
 
     const store = {
-      async saveProduct(prod) {
-        await setDoc(doc(db, COLS.products, prod.id), prod, { merge: false });
-      },
-      async deleteProduct(id) {
-        await deleteDoc(doc(db, COLS.products, id));
-      },
-      async saveCategory(cat) {
-        const s = slug(cat.slug || cat.name || cat.id) || "kategoria";
-        await setDoc(doc(db, COLS.categories, s), {
-          id: s,
-          slug: s,
-          name: cat.name,
-          subcategories: mapSubcategories(cat.subcategories)
-        }, { merge: false });
-      },
-      async deleteCategory(catSlug) {
-        const s = slug(catSlug) || catSlug;
-        await deleteDoc(doc(db, COLS.categories, s));
-      },
-      async savePromo(promo, previousCode = null) {
-        const cleanCode = String(promo.code || "").trim().toUpperCase();
-        if (!cleanCode) return;
-        await setDoc(doc(db, COLS.promos, cleanCode), { ...promo, code: cleanCode }, { merge: false });
-        if (previousCode && previousCode !== cleanCode) {
-          await deleteDoc(doc(db, COLS.promos, previousCode));
-        }
-      },
-      async deletePromo(code) {
-        await deleteDoc(doc(db, COLS.promos, String(code || "").trim().toUpperCase()));
-      },
-      async saveCarrier(carrier) {
-        await setDoc(doc(db, COLS.carriers, carrier.id), carrier, { merge: false });
-      },
-      async deleteCarrier(id) {
-        await deleteDoc(doc(db, COLS.carriers, id));
-      },
-      async saveBanner(banner) {
-        await setDoc(doc(db, COLS.banners, banner.id), banner, { merge: false });
-      },
-      async deleteBanner(id) {
-        await deleteDoc(doc(db, COLS.banners, id));
-      },
-      async saveShippingConfig(cfg) {
-        const threshold = Math.max(0, Math.round(Number(cfg?.freeShippingThreshold ?? 600) || 0));
-        await setDoc(shippingConfigDocRef, { freeShippingThreshold: threshold, updatedAt: Date.now() }, { merge: true });
-      },
-      async saveAdminEmail(email, previousEmail = null) {
-        const clean = String(email || "").trim().toLowerCase();
-        if (!clean) return;
-        await setDoc(doc(db, COLS.admins, encodeURIComponent(clean)), { email: clean, role: "admin", addedAt: Date.now() }, { merge: true });
-        if (previousEmail && previousEmail !== clean) {
-          await deleteDoc(doc(db, COLS.admins, encodeURIComponent(previousEmail)));
-        }
-      },
-      async deleteAdminEmail(email) {
-        const clean = String(email || "").trim().toLowerCase();
-        if (!clean) return;
-        await deleteDoc(doc(db, COLS.admins, encodeURIComponent(clean)));
-      },
-      async recordRegisteredEmail(email) {
-        const clean = String(email || "").trim().toLowerCase();
-        if (!clean) return;
-        const snap = await getDoc(registeredUsersDocRef);
-        const existing = Array.isArray(snap.data()?.emails) ? snap.data().emails : [];
-        if (!existing.includes(clean)) {
-          await setDoc(registeredUsersDocRef, { emails: [...existing, clean], updatedAt: Date.now() }, { merge: true });
-        }
-      },
-      async saveProfileNames(namesMap) {
-        await setDoc(profileNamesDocRef, { names: namesMap || {}, updatedAt: Date.now() }, { merge: true });
-      },
-      async saveOrder(orderObj) {
-        const docId = encodeURIComponent(String(orderObj.id || `ord-${Date.now()}`));
-        await setDoc(doc(db, COLS.orders, docId), orderObj, { merge: false });
-      },
-      async saveUserWorkspace(uid, wsData) {
-        if (!uid) return;
-        await setDoc(doc(db, "user_workspaces", uid), { ...wsData, updatedAt: Date.now() }, { merge: true });
-      },
-      async loadUserWorkspace(uid) {
-        if (!uid) return null;
-        const snap = await getDoc(doc(db, "user_workspaces", uid));
-        return snap.exists() ? snap.data() : null;
-      }
-    };
-    window.angelFirebaseStore = store;
-
-    window.angelFirebaseAuth = {
-      async registerWithEmail(name, email, password) {
-        bypassNextAuthChange = true;
-        try {
-          const cred = await createUserWithEmailAndPassword(auth, email, password);
-          if (name) {
-            await updateProfile(cred.user, { displayName: name });
-          }
-          await sendEmailVerification(cred.user);
-          await store.recordRegisteredEmail(email);
-          await signOut(auth);
-          return cred.user;
-        } finally {
-          bypassNextAuthChange = false;
-        }
-      },
-      async loginWithEmail(email, password) {
-        bypassNextAuthChange = true;
-        try {
-          const cred = await signInWithEmailAndPassword(auth, email, password);
-          await cred.user.reload();
-          await store.recordRegisteredEmail(cred.user.email || email);
-          if (!cred.user.emailVerified) {
-            await signOut(auth);
-            const err = new Error("Email not verified");
-            err.code = "auth/email-not-verified";
-            throw err;
-          }
-          return cred.user;
-        } finally {
-          bypassNextAuthChange = false;
-        }
-      },
-      async resendVerificationForCredentials(email, password) {
-        bypassNextAuthChange = true;
-        try {
-          const cred = await signInWithEmailAndPassword(auth, email, password);
-          await sendEmailVerification(cred.user);
-          await signOut(auth);
-        } finally {
-          bypassNextAuthChange = false;
-        }
-      },
-      async sendPasswordReset(email) {
-        await sendPasswordResetEmail(auth, email);
-      },
-      async updateUserDisplayName(name) {
-        if (auth.currentUser) {
-          await updateProfile(auth.currentUser, { displayName: name });
-        }
-      },
-      async requestEmailChangeWithVerification(newEmail, currentPassword = "") {
-        const user = auth.currentUser;
-        if (!user) {
-          const err = new Error("Not signed in");
-          err.code = "auth/no-current-user";
-          throw err;
-        }
-        if (currentPassword && user.email) {
-          const credential = EmailAuthProvider.credential(user.email, currentPassword);
-          await reauthenticateWithCredential(user, credential);
-        }
-        await verifyBeforeUpdateEmail(user, newEmail);
-      },
-      async logoutUser() {
-        await signOut(auth);
-      }
-    };
-
-    const snapshotState = {
       products: [],
       categories: [],
       promos: [],
@@ -4935,82 +4798,207 @@
       banners: [],
       admins: [],
       registeredEmails: [],
-      freeShippingThreshold: 600,
       orders: [],
-      profileNames: {}
+      profileNames: {},
+      freeShippingThreshold: window.FREE_SHIPPING_THRESHOLD
     };
 
-    function emitSnapshot() {
-      if (typeof window.onAngelCollectionsUpdated === "function") {
-        window.onAngelCollectionsUpdated({ ...snapshotState });
-      }
+    function emitStore() {
+      window.onAngelCollectionsUpdated?.({
+        products: [...store.products],
+        categories: [...store.categories],
+        promos: [...store.promos],
+        carriers: [...store.carriers],
+        banners: [...store.banners],
+        admins: [...store.admins],
+        registeredEmails: [...store.registeredEmails],
+        orders: [...store.orders],
+        profileNames: { ...store.profileNames },
+        freeShippingThreshold: store.freeShippingThreshold
+      });
     }
 
-    function watchCollection(colName, mapper, onMapped) {
-      onSnapshot(
-        collection(db, colName),
+    function subscribeCol(colKey, mapper, setter) {
+      return onSnapshot(
+        collection(db, COLS[colKey]),
         (snap) => {
-          const rows = [];
-          snap.forEach((d) => rows.push(mapper(d.id, d.data() || {})));
-          onMapped(rows);
-          emitSnapshot();
+          const items = [];
+          snap.forEach((d) => items.push(mapper(d.id, d.data())));
+          setter(items);
+          emitStore();
         },
         (err) => {
-          console.error(`Firestore error (${colName}):`, err);
-          if (typeof window.onAngelFirestoreError === "function") {
-            window.onAngelFirestoreError(colName, err);
-          }
+          console.error(`[Angel Kicks Firestore ${colKey}]`, err);
+          window.onAngelFirestoreError?.(colKey, err);
         }
       );
     }
 
-    watchCollection(COLS.products, mapProduct, (rows) => { snapshotState.products = rows; });
-    watchCollection(COLS.categories, mapCategory, (rows) => { snapshotState.categories = rows; });
-    watchCollection(COLS.promos, mapPromo, (rows) => { snapshotState.promos = rows; });
-    watchCollection(COLS.carriers, mapCarrier, (rows) => { snapshotState.carriers = rows; });
-    watchCollection(COLS.banners, mapBanner, (rows) => { snapshotState.banners = rows; });
-    watchCollection(COLS.admins, (docId, d) => String(d?.email || decodeURIComponent(docId) || "").trim().toLowerCase(), (rows) => {
-      snapshotState.admins = rows.filter(Boolean);
+    subscribeCol("products", mapProduct, (items) => { store.products = items; });
+    subscribeCol("categories", mapCategory, (items) => {
+      const m = new Map();
+      items.forEach((c) => m.set(c.slug, c));
+      store.categories = Array.from(m.values());
     });
-    watchCollection(COLS.orders, mapOrder, (rows) => { snapshotState.orders = rows; });
+    subscribeCol("promos", mapPromo, (items) => { store.promos = items.filter((p) => p.code); });
+    subscribeCol("carriers", mapCarrier, (items) => { store.carriers = items; });
+    subscribeCol("banners", mapBanner, (items) => { store.banners = items; });
+    subscribeCol("admins", (_id, d) => String(d?.email || _id || "").trim().toLowerCase(), (items) => {
+      store.admins = Array.from(new Set(items.filter(Boolean)));
+    });
+    subscribeCol("orders", mapOrder, (items) => { store.orders = items; });
 
     onSnapshot(profileNamesDocRef, (snap) => {
-      const data = snap.exists() ? snap.data() : {};
-      snapshotState.profileNames = data?.names && typeof data.names === "object" ? data.names : {};
-      emitSnapshot();
-    }, (err) => console.warn("Profile names listener:", err));
+      store.profileNames = snap.exists() && snap.data()?.map && typeof snap.data().map === "object" ? snap.data().map : {};
+      emitStore();
+    }, () => {});
 
     onSnapshot(shippingConfigDocRef, (snap) => {
-      if (snap.exists()) {
-        const val = Number(snap.data()?.freeShippingThreshold);
-        if (!Number.isNaN(val) && val >= 0) {
-          snapshotState.freeShippingThreshold = Math.round(val);
-          emitSnapshot();
-        }
+      if (snap.exists() && typeof snap.data()?.freeShippingThreshold === "number") {
+        store.freeShippingThreshold = Math.max(0, Math.round(snap.data().freeShippingThreshold));
+        emitStore();
       }
-    }, (err) => console.warn("Shipping config listener:", err));
+    }, () => {});
 
     onSnapshot(registeredUsersDocRef, (snap) => {
-      const data = snap.exists() ? snap.data() : {};
-      snapshotState.registeredEmails = Array.isArray(data?.emails) ? data.emails : [];
-      emitSnapshot();
-    }, (err) => console.warn("Registered users listener:", err));
+      const list = snap.exists() && Array.isArray(snap.data()?.emails) ? snap.data().emails : [];
+      store.registeredEmails = Array.from(new Set(list.map((e) => String(e || "").trim().toLowerCase()).filter(Boolean)));
+      emitStore();
+    }, () => {});
+
+    async function recordRegisteredEmail(email) {
+      const clean = String(email || "").trim().toLowerCase();
+      if (!clean || !clean.includes("@")) return;
+      const next = Array.from(new Set([...store.registeredEmails, clean]));
+      store.registeredEmails = next;
+      try {
+        await setDoc(registeredUsersDocRef, { emails: next }, { merge: true });
+      } catch (_) {}
+    }
+
+    window.angelFirebaseStore = {
+      saveProduct: (p) => setDoc(doc(db, COLS.products, p.id), p, { merge: true }),
+      deleteProduct: (id) => deleteDoc(doc(db, COLS.products, id)),
+      saveCategory: (c) => {
+        const s = slug(c.slug || c.id || c.name) || "kategoria";
+        return setDoc(doc(db, COLS.categories, s), {
+          id: s,
+          slug: s,
+          name: c.name || s,
+          subcategories: mapSubcategories(c.subcategories)
+        });
+      },
+      deleteCategory: (s) => deleteDoc(doc(db, COLS.categories, slug(s) || s)),
+      savePromo: async (pr, prevCode = null) => {
+        const clean = String(pr.code || "").trim().toUpperCase();
+        if (!clean) return;
+        if (prevCode && prevCode !== clean) await deleteDoc(doc(db, COLS.promos, prevCode));
+        await setDoc(doc(db, COLS.promos, clean), { ...pr, code: clean });
+      },
+      deletePromo: (code) => deleteDoc(doc(db, COLS.promos, String(code || "").trim().toUpperCase())),
+      saveCarrier: (c) => setDoc(doc(db, COLS.carriers, c.id), c, { merge: true }),
+      deleteCarrier: (id) => deleteDoc(doc(db, COLS.carriers, id)),
+      saveBanner: (b) => setDoc(doc(db, COLS.banners, b.id), b, { merge: true }),
+      deleteBanner: (id) => deleteDoc(doc(db, COLS.banners, id)),
+      saveAdminEmail: async (email, prevEmail = null) => {
+        const clean = String(email || "").trim().toLowerCase();
+        if (!clean) return;
+        if (prevEmail && prevEmail !== clean) await deleteDoc(doc(db, COLS.admins, encodeURIComponent(prevEmail)));
+        await setDoc(doc(db, COLS.admins, encodeURIComponent(clean)), { email: clean });
+      },
+      deleteAdminEmail: (email) => deleteDoc(doc(db, COLS.admins, encodeURIComponent(String(email || "").trim().toLowerCase()))),
+      saveOrder: (ord) => setDoc(doc(db, COLS.orders, encodeURIComponent(ord.id)), ord, { merge: true }),
+      saveProfileNames: (mapObj) => setDoc(profileNamesDocRef, { map: mapObj }, { merge: true }),
+      saveShippingConfig: (cfg) => setDoc(shippingConfigDocRef, cfg, { merge: true }),
+      loadUserWorkspace: async (uid) => {
+        if (!uid) return null;
+        const snap = await getDoc(doc(db, "user_workspaces", uid));
+        return snap.exists() ? snap.data() : null;
+      },
+      saveUserWorkspace: async (uid, data) => {
+        if (!uid) return;
+        await setDoc(doc(db, "user_workspaces", uid), { ...data, updatedAt: Date.now() }, { merge: true });
+      }
+    };
+
+    window.angelFirebaseAuth = {
+      registerWithEmail: async (name, email, password) => {
+        const cleanEmail = String(email || "").trim().toLowerCase();
+        bypassNextAuthChange = true;
+        try {
+          const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+          if (name) await updateProfile(cred.user, { displayName: name });
+          await sendEmailVerification(cred.user);
+          await recordRegisteredEmail(cleanEmail);
+          await signOut(auth);
+          return cred.user;
+        } finally {
+          bypassNextAuthChange = false;
+        }
+      },
+      loginWithEmail: async (email, password) => {
+        const cleanEmail = String(email || "").trim().toLowerCase();
+        bypassNextAuthChange = true;
+        try {
+          const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+          await cred.user.reload();
+          if (!cred.user.emailVerified) {
+            await sendEmailVerification(cred.user);
+            await signOut(auth);
+            const err = new Error("Email not verified");
+            err.code = "auth/email-not-verified";
+            throw err;
+          }
+          await recordRegisteredEmail(cleanEmail);
+          return cred.user;
+        } finally {
+          bypassNextAuthChange = false;
+        }
+      },
+      requestEmailChangeWithVerification: async (newEmail, currentPassword = "") => {
+        const cleanNewEmail = String(newEmail || "").trim().toLowerCase();
+        const user = auth.currentUser;
+        if (!user) {
+          const err = new Error("Not authenticated");
+          err.code = "auth/user-not-found";
+          throw err;
+        }
+        if (currentPassword && user.email) {
+          const credential = EmailAuthProvider.credential(user.email, currentPassword);
+          await reauthenticateWithCredential(user, credential);
+        }
+        await verifyBeforeUpdateEmail(user, cleanNewEmail);
+        await recordRegisteredEmail(cleanNewEmail);
+      },
+      sendPasswordReset: async (email) => {
+        await sendPasswordResetEmail(auth, String(email || "").trim().toLowerCase());
+      },
+      resendVerificationForCredentials: async (email, password) => {
+        bypassNextAuthChange = true;
+        try {
+          const cred = await signInWithEmailAndPassword(auth, email, password);
+          await sendEmailVerification(cred.user);
+          await signOut(auth);
+        } finally {
+          bypassNextAuthChange = false;
+        }
+      },
+      updateUserDisplayName: async (displayName) => {
+        if (auth.currentUser) await updateProfile(auth.currentUser, { displayName });
+      },
+      logoutUser: () => signOut(auth)
+    };
 
     onAuthStateChanged(auth, async (user) => {
       if (bypassNextAuthChange) return;
-      if (user) {
-        try { await user.reload(); } catch (_) {}
-        if (!user.emailVerified) {
-          await signOut(auth);
-          if (typeof window.handleAuthStateChange === "function") {
-            await window.handleAuthStateChange(null);
-          }
-          return;
-        }
+      if (user && !user.emailVerified) {
+        await window.handleAuthStateChange?.(null);
+        return;
       }
-      if (typeof window.handleAuthStateChange === "function") {
-        await window.handleAuthStateChange(user || null);
+      if (user && user.email) {
+        await recordRegisteredEmail(user.email);
       }
+      await window.handleAuthStateChange?.(user || null);
     });
   </script>
 </body>
