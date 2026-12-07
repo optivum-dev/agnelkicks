@@ -71,7 +71,7 @@
           <button
             id="authNavBtn"
             type="button"
-            onclick="openAuthModal()"
+            onclick="openAuthModal('login')"
             class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-800 text-xs sm:text-sm font-bold transition-colors"
           >
             <span id="authAvatarDot" class="w-2 h-2 rounded-full bg-zinc-300"></span>
@@ -750,8 +750,31 @@
           </div>
         </div>
 
-        <!-- ZAKŁADKA 4: Przewoźnicy -->
+        <!-- ZAKŁADKA 4: Przewoźnicy oraz próg darmowej dostawy -->
         <div id="adminCarrierSection" class="hidden space-y-6">
+          <form onsubmit="handleAdminSaveFreeShippingThreshold(event)" class="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-zinc-700">Próg darmowej dostawy w sklepie</div>
+            <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+              <div class="flex-1">
+                <label for="freeShippingThresholdInput" class="block text-xs font-semibold text-zinc-600 mb-1">
+                  Darmowa dostawa od kwoty (zł) — wpisz 0, aby wyłączyć próg kwotowy
+                </label>
+                <input
+                  id="freeShippingThresholdInput"
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                  value="600"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-bold focus:border-zinc-900 focus:outline-none"
+                />
+              </div>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors shrink-0">
+                Zapisz próg dostawy
+              </button>
+            </div>
+          </form>
+
           <form onsubmit="handleAdminSaveCarrier(event)" class="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-4">
             <div class="flex items-center justify-between gap-2">
               <div id="adminCarrierFormTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-700">Dodaj przewoźnika</div>
@@ -865,13 +888,16 @@
         <div id="adminAdminsSection" class="hidden space-y-4">
           <form onsubmit="handleAdminSaveEmail(event)" class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <div id="adminEmailFormTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-700">Dodaj lub edytuj adres e-mail administratora</div>
+              <div id="adminEmailFormTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-700">Nadaj uprawnienia administratora (dodaj adres e-mail klienta)</div>
               <button id="cancelEditAdminEmailBtn" type="button" onclick="cancelEditAdminEmail()" class="hidden text-xs font-bold text-zinc-500 hover:text-zinc-900">
                 Anuluj edycję
               </button>
             </div>
+            <p class="text-[11px] text-zinc-500">
+              Każde nowe konto po rejestracji jest domyślnie Klientem. Dodanie adresu e-mail tutaj zmienia rolę tego konta na Administratora.
+            </p>
             <div class="flex gap-2">
-              <input id="newAdminEmailInput" type="email" required placeholder="admin@domena.pl" class="flex-1 px-3.5 py-2 rounded-xl border border-zinc-200 bg-white text-sm focus:border-zinc-900 focus:outline-none" />
+              <input id="newAdminEmailInput" type="email" required placeholder="klient@domena.pl" class="flex-1 px-3.5 py-2 rounded-xl border border-zinc-200 bg-white text-sm focus:border-zinc-900 focus:outline-none" />
               <button id="submitAdminEmailBtn" type="submit" class="px-4 py-2 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold">
                 Zapisz
               </button>
@@ -971,7 +997,7 @@
     </div>
   </div>
 
-  <!-- MODAL PROFILU / LOGOWANIA / REJESTRACJI -->
+  <!-- MODAL PROFILU / LOGOWANIA / REJESTRACJI / RESETU HASŁA -->
   <div id="authModalOverlay" class="fixed inset-0 z-[65] hidden items-center justify-center p-4">
     <div onclick="closeAuthModal()" class="fixed inset-0 bg-black/65"></div>
     <div class="relative z-10 w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 sm:p-7 max-h-[92vh] overflow-y-auto">
@@ -1057,15 +1083,19 @@
       </div>
 
       <div id="authFormsView" class="space-y-4">
-        <div class="grid grid-cols-2 p-1 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-xs font-bold">
-          <button id="tabLoginBtn" type="button" onclick="switchAuthTab('login')" class="py-2 rounded-xl bg-white text-zinc-900 shadow-xs transition-all">
-            Zaloguj się
+        <div class="grid grid-cols-3 p-1 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-xs font-bold gap-1">
+          <button id="tabLoginBtn" type="button" onclick="switchAuthTab('login')" class="py-2 px-1.5 rounded-xl bg-white text-zinc-900 shadow-xs transition-all">
+            Logowanie
           </button>
-          <button id="tabRegisterBtn" type="button" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
-            Utwórz konto
+          <button id="tabRegisterBtn" type="button" onclick="switchAuthTab('register')" class="py-2 px-1.5 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
+            Zakładanie konta
+          </button>
+          <button id="tabResetBtn" type="button" onclick="switchAuthTab('reset')" class="py-2 px-1.5 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all">
+            Reset hasła
           </button>
         </div>
 
+        <!-- Widok: Logowanie -->
         <form id="loginForm" onsubmit="handleEmailLogin(event)" class="space-y-3">
           <div>
             <label for="loginEmail" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">E-mail</label>
@@ -1075,11 +1105,20 @@
             <label for="loginPassword" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">Hasło</label>
             <input id="loginPassword" type="password" required minlength="6" placeholder="Minimum 6 znaków" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:border-zinc-900 focus:outline-none" />
           </div>
+          <div class="flex items-center justify-between text-xs pt-0.5">
+            <button type="button" onclick="switchAuthTab('reset')" class="font-bold text-rose-600 hover:underline">
+              Nie pamiętasz hasła? Zresetuj hasło
+            </button>
+            <button type="button" onclick="switchAuthTab('register')" class="font-semibold text-zinc-600 hover:text-zinc-900">
+              Załóż konto &rarr;
+            </button>
+          </div>
           <button type="submit" class="w-full py-3 rounded-2xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-sm font-bold transition-colors">
             Zaloguj się
           </button>
         </form>
 
+        <!-- Widok: Zakładanie konta -->
         <form id="registerForm" onsubmit="handleEmailRegister(event)" class="hidden space-y-3">
           <div>
             <label for="registerName" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">Imię lub nazwa</label>
@@ -1093,14 +1132,41 @@
             <label for="registerPassword" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">Hasło</label>
             <input id="registerPassword" type="password" required minlength="6" placeholder="Minimum 6 znaków" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:border-zinc-900 focus:outline-none" />
           </div>
+          <p class="text-[11px] text-zinc-500">
+            Nowe konto otrzymuje domyślnie rolę <strong>Klient</strong>. Uprawnienia administratora nadaje dodanie adresu e-mail przez administratora.
+          </p>
           <button type="submit" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors">
             Utwórz konto i wyślij link weryfikacyjny
           </button>
+          <div class="text-center pt-0.5">
+            <button type="button" onclick="switchAuthTab('login')" class="text-xs font-bold text-zinc-600 hover:text-zinc-900">
+              &larr; Mam już konto — przejdź do logowania
+            </button>
+          </div>
         </form>
 
-        <div id="authNoticeBox" class="hidden text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+        <!-- Widok: Resetowanie hasła -->
+        <form id="resetPasswordForm" onsubmit="handlePasswordResetRequest(event)" class="hidden space-y-3">
+          <p class="text-xs text-zinc-600 leading-relaxed">
+            Podaj adres e-mail powiązany z kontem w bazie. Wyślemy na niego link do zresetowania hasła.
+          </p>
+          <div>
+            <label for="resetPasswordEmail" class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">Adres e-mail</label>
+            <input id="resetPasswordEmail" type="email" required placeholder="twoj@email.pl" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:border-zinc-900 focus:outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-sm font-bold transition-colors">
+            Wyślij link resetujący hasło
+          </button>
+          <div class="text-center pt-0.5">
+            <button type="button" onclick="switchAuthTab('login')" class="text-xs font-bold text-zinc-600 hover:text-zinc-900">
+              &larr; Wróć do logowania
+            </button>
+          </div>
+        </form>
+
+        <div id="authNoticeBox" class="hidden text-xs font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
           <p id="authNoticeText"></p>
-          <button id="resendVerificationBtn" type="button" onclick="handleResendVerification()" class="hidden px-3 py-1.5 rounded-lg bg-amber-900 text-white text-[11px] font-bold">
+          <button id="resendVerificationBtn" type="button" onclick="handleResendVerification()" class="hidden px-3 py-1.5 rounded-lg bg-emerald-900 text-white text-[11px] font-bold">
             Wyślij ponownie link weryfikacyjny
           </button>
         </div>
@@ -1179,7 +1245,7 @@
   </div>
 
   <script>
-    const FREE_SHIPPING_THRESHOLD = 600;
+    const DEFAULT_FREE_SHIPPING_THRESHOLD = 600;
     const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
     const BANNER_THEMES = {
       dark: 'bg-[#0A0A0C] text-white',
@@ -1188,12 +1254,14 @@
     };
     const ORDER_STATUSES = ['Zamówiono', 'W przygotowaniu', 'Wysłane', 'Dostarczone', 'Anulowane'];
 
+    window.FREE_SHIPPING_THRESHOLD = DEFAULT_FREE_SHIPPING_THRESHOLD;
     window.CATEGORIES = [];
     window.PRODUCTS = [];
     window.CARRIERS = [];
     window.PROMO_CODES = [];
     window.BANNERS = [];
     window.ADMIN_EMAILS = [];
+    window.REGISTERED_EMAILS = [];
     window.PROFILE_NAMES = {};
 
     let adminUploadedImageDataUrl = '';
@@ -1227,6 +1295,12 @@
       adminTab: 'product'
     };
     const state = window.state;
+
+    function getFreeShippingThreshold() {
+      const val = Number(window.FREE_SHIPPING_THRESHOLD);
+      if (Number.isNaN(val) || val < 0) return DEFAULT_FREE_SHIPPING_THRESHOLD;
+      return Math.round(val);
+    }
 
     function slugifyText(str) {
       return String(str || '')
@@ -1462,8 +1536,8 @@
       if (!isCurrentUserAdmin()) {
         guardNotice.classList.remove('hidden');
         authContent.classList.add('hidden');
-        if (guardTitle) guardTitle.textContent = 'Brak uprawnień administratora';
-        if (guardMsg) guardMsg.textContent = `Konto ${state.currentUser.email} nie posiada uprawnień administratora sklepu.`;
+        if (guardTitle) guardTitle.textContent = 'Konto klienta — brak uprawnień administratora';
+        if (guardMsg) guardMsg.textContent = `Konto ${state.currentUser.email} ma rolę Klienta. Uprawnienia administratora nadaje dodanie adresu e-mail przez administratora.`;
         return;
       }
 
@@ -1517,11 +1591,35 @@
       renderAdminProductsManageList();
       renderPromoScopeInputs();
       renderAdminPromoCodesList();
+      renderFreeShippingThresholdInput();
       renderAdminCarriersList();
       renderAdminBannersList();
       renderAdminEmailsList();
     }
     window.renderAllAdminLists = renderAllAdminLists;
+
+    function renderFreeShippingThresholdInput() {
+      const inp = document.getElementById('freeShippingThresholdInput');
+      if (inp && document.activeElement !== inp) {
+        inp.value = String(getFreeShippingThreshold());
+      }
+    }
+
+    async function handleAdminSaveFreeShippingThreshold(event) {
+      event.preventDefault();
+      const raw = Number(document.getElementById('freeShippingThresholdInput')?.value ?? DEFAULT_FREE_SHIPPING_THRESHOLD);
+      const nextThreshold = Number.isNaN(raw) || raw < 0 ? 0 : Math.round(raw);
+      try {
+        window.FREE_SHIPPING_THRESHOLD = nextThreshold;
+        await window.angelFirebaseStore.saveShippingConfig({ freeShippingThreshold: nextThreshold });
+        renderCartUI();
+        showToast(nextThreshold > 0 ? `Zapisano próg darmowej dostawy: ${formatPLN(nextThreshold)}` : 'Wyłączono próg darmowej dostawy');
+      } catch (err) {
+        console.error(err);
+        showToast('Błąd zapisu progu dostawy');
+      }
+    }
+    window.handleAdminSaveFreeShippingThreshold = handleAdminSaveFreeShippingThreshold;
 
     function setActiveScreen(screenName) {
       state.view = screenName;
@@ -1881,7 +1979,8 @@
         return { carrier: null, mode, shippingFee: 0 };
       }
 
-      if (afterDiscountSubtotal >= FREE_SHIPPING_THRESHOLD) {
+      const threshold = getFreeShippingThreshold();
+      if (threshold > 0 && afterDiscountSubtotal >= threshold) {
         return { carrier, mode, shippingFee: 0 };
       }
 
@@ -1902,6 +2001,7 @@
       const freeBar = document.getElementById('freeShippingBar');
 
       const { rows: resolvedRows, totalQty, subtotal } = getResolvedCartRows();
+      const threshold = getFreeShippingThreshold();
 
       if (badge) badge.textContent = String(totalQty);
       if (drawerCount) drawerCount.textContent = `${totalQty} szt.`;
@@ -1910,12 +2010,17 @@
       if (checkoutBtn) checkoutBtn.disabled = resolvedRows.length === 0;
 
       if (freeText && freeBar) {
-        const pct = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
-        freeBar.style.width = `${pct}%`;
-        if (subtotal >= FREE_SHIPPING_THRESHOLD) {
-          freeText.textContent = 'Masz darmową dostawę!';
+        if (threshold <= 0) {
+          freeBar.style.width = '100%';
+          freeText.textContent = 'Próg darmowej dostawy jest obecnie wyłączony.';
         } else {
-          freeText.textContent = `Brakuje ${formatPLN(FREE_SHIPPING_THRESHOLD - subtotal)} do darmowej dostawy (od ${formatPLN(FREE_SHIPPING_THRESHOLD)}).`;
+          const pct = Math.min(100, Math.round((subtotal / threshold) * 100));
+          freeBar.style.width = `${pct}%`;
+          if (subtotal >= threshold) {
+            freeText.textContent = 'Masz darmową dostawę!';
+          } else {
+            freeText.textContent = `Brakuje ${formatPLN(threshold - subtotal)} do darmowej dostawy (od ${formatPLN(threshold)}).`;
+          }
         }
       }
 
@@ -2753,7 +2858,7 @@
     function cancelEditAdminEmail() {
       editingAdminEmail = null;
       document.getElementById('newAdminEmailInput').value = '';
-      document.getElementById('adminEmailFormTitle').textContent = 'Dodaj lub edytuj adres e-mail administratora';
+      document.getElementById('adminEmailFormTitle').textContent = 'Nadaj uprawnienia administratora (dodaj adres e-mail klienta)';
       document.getElementById('submitAdminEmailBtn').textContent = 'Zapisz';
       document.getElementById('cancelEditAdminEmailBtn')?.classList.add('hidden');
     }
@@ -2765,14 +2870,14 @@
       if (!clean || !clean.includes('@')) return;
       await window.angelFirebaseStore.saveAdminEmail(clean, editingAdminEmail);
       cancelEditAdminEmail();
-      showToast('Zapisano administratora');
+      showToast(`Nadano uprawnienia administratora dla ${clean}`);
     }
 
     async function deleteAdminEmailByValue(email) {
       const clean = normalizeEmail(email);
       if (editingAdminEmail === clean) cancelEditAdminEmail();
       await window.angelFirebaseStore.deleteAdminEmail(clean);
-      showToast('Usunięto administratora');
+      showToast(`Odebrano uprawnienia administratora dla ${clean}`);
     }
     window.deleteAdminEmailByValue = deleteAdminEmailByValue;
 
@@ -2947,7 +3052,38 @@
       }).join('');
     }
 
+    function clearAuthFeedback() {
+      const errEl = document.getElementById('authErrorText');
+      const noticeBox = document.getElementById('authNoticeBox');
+      const resendBtn = document.getElementById('resendVerificationBtn');
+      if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+      if (noticeBox) noticeBox.classList.add('hidden');
+      if (resendBtn) resendBtn.classList.add('hidden');
+    }
+
+    function showAuthError(msg) {
+      const errEl = document.getElementById('authErrorText');
+      const noticeBox = document.getElementById('authNoticeBox');
+      if (noticeBox) noticeBox.classList.add('hidden');
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function showAuthNotice(msg, allowResend = false) {
+      const errEl = document.getElementById('authErrorText');
+      const noticeBox = document.getElementById('authNoticeBox');
+      const noticeText = document.getElementById('authNoticeText');
+      const resendBtn = document.getElementById('resendVerificationBtn');
+      if (errEl) errEl.classList.add('hidden');
+      if (noticeText) noticeText.textContent = msg;
+      if (resendBtn) resendBtn.classList.toggle('hidden', !allowResend);
+      if (noticeBox) noticeBox.classList.remove('hidden');
+    }
+
     function openAuthModal(tab = 'login') {
+      clearAuthFeedback();
       switchAuthTab(tab);
       renderAuthModalState();
       const o = document.getElementById('authModalOverlay');
@@ -2957,14 +3093,44 @@
 
     function closeAuthModal() {
       document.getElementById('profileSettingsForm')?.classList.add('hidden');
+      clearAuthFeedback();
       const o = document.getElementById('authModalOverlay');
       o?.classList.add('hidden'); o?.classList.remove('flex');
     }
     window.closeAuthModal = closeAuthModal;
 
     function switchAuthTab(tab) {
-      document.getElementById('loginForm')?.classList.toggle('hidden', tab !== 'login');
-      document.getElementById('registerForm')?.classList.toggle('hidden', tab === 'login');
+      clearAuthFeedback();
+      const mode = tab === 'register' ? 'register' : tab === 'reset' ? 'reset' : 'login';
+
+      document.getElementById('loginForm')?.classList.toggle('hidden', mode !== 'login');
+      document.getElementById('registerForm')?.classList.toggle('hidden', mode !== 'register');
+      document.getElementById('resetPasswordForm')?.classList.toggle('hidden', mode !== 'reset');
+
+      const titleEl = document.getElementById('authModalTitle');
+      if (titleEl) {
+        if (mode === 'register') titleEl.textContent = 'Zakładanie konta';
+        else if (mode === 'reset') titleEl.textContent = 'Resetowanie hasła';
+        else titleEl.textContent = 'Logowanie';
+      }
+
+      const activeClass = 'py-2 px-1.5 rounded-xl bg-white text-zinc-900 shadow-xs transition-all';
+      const inactiveClass = 'py-2 px-1.5 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all';
+
+      const loginBtn = document.getElementById('tabLoginBtn');
+      const regBtn = document.getElementById('tabRegisterBtn');
+      const resetBtn = document.getElementById('tabResetBtn');
+      if (loginBtn) loginBtn.className = mode === 'login' ? activeClass : inactiveClass;
+      if (regBtn) regBtn.className = mode === 'register' ? activeClass : inactiveClass;
+      if (resetBtn) resetBtn.className = mode === 'reset' ? activeClass : inactiveClass;
+
+      if (mode === 'reset') {
+        const resetInp = document.getElementById('resetPasswordEmail');
+        const loginEmailVal = (document.getElementById('loginEmail')?.value || '').trim();
+        if (resetInp && !resetInp.value && loginEmailVal) {
+          resetInp.value = loginEmailVal;
+        }
+      }
     }
     window.switchAuthTab = switchAuthTab;
 
@@ -3024,7 +3190,13 @@
         document.getElementById('authUserName').textContent = resolvedName;
         document.getElementById('authUserEmail').textContent = state.currentUser.email || '';
         const admin = isCurrentUserAdmin();
-        document.getElementById('authUserRoleBadge').textContent = admin ? 'Rola: Administrator' : 'Rola: Klient';
+        const roleBadge = document.getElementById('authUserRoleBadge');
+        if (roleBadge) {
+          roleBadge.textContent = admin ? 'Rola: Administrator' : 'Rola: Klient';
+          roleBadge.className = admin
+            ? 'inline-block px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800'
+            : 'inline-block px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-zinc-200 text-zinc-700';
+        }
         document.getElementById('openStoreMgmtFromAccountBtn')?.classList.toggle('hidden', !admin);
         document.getElementById('openClientOrdersFromAccountBtn')?.classList.toggle('hidden', !admin);
       }
@@ -3032,21 +3204,91 @@
 
     async function handleEmailLogin(e) {
       e.preventDefault();
+      clearAuthFeedback();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
       try {
-        await window.angelFirebaseAuth.loginWithEmail(document.getElementById('loginEmail').value.trim(), document.getElementById('loginPassword').value);
+        await window.angelFirebaseAuth.loginWithEmail(email, password);
+        pendingUnverifiedCredentials = null;
         closeAuthModal();
         showToast('Zalogowano');
       } catch (err) {
-        const el = document.getElementById('authErrorText');
-        if (el) { el.textContent = err?.message || 'Błąd logowania'; el.classList.remove('hidden'); }
+        if (err?.code === 'auth/email-not-verified') {
+          pendingUnverifiedCredentials = { email, password };
+          showAuthNotice('Adres e-mail nie został jeszcze zweryfikowany. Wysłaliśmy link weryfikacyjny na Twój adres.', true);
+          return;
+        }
+        showAuthError(err?.message || 'Nieprawidłowy e-mail lub hasło.');
       }
     }
 
     async function handleEmailRegister(e) {
       e.preventDefault();
-      await window.angelFirebaseAuth.registerWithEmail(document.getElementById('registerName').value.trim(), document.getElementById('registerEmail').value.trim(), document.getElementById('registerPassword').value);
-      showToast('Wysłano link weryfikacyjny');
+      clearAuthFeedback();
+      const name = document.getElementById('registerName').value.trim();
+      const email = document.getElementById('registerEmail').value.trim();
+      const password = document.getElementById('registerPassword').value;
+      try {
+        await window.angelFirebaseAuth.registerWithEmail(name, email, password);
+        pendingUnverifiedCredentials = { email, password };
+        document.getElementById('registerForm')?.reset();
+        showAuthNotice('Konto zostało utworzone z domyślną rolą Klient. Sprawdź skrzynkę e-mail i kliknij link weryfikacyjny przed logowaniem.', true);
+        showToast('Wysłano link weryfikacyjny');
+      } catch (err) {
+        showAuthError(err?.message || 'Nie udało się utworzyć konta.');
+      }
     }
+
+    async function handleResendVerification() {
+      if (!pendingUnverifiedCredentials) return;
+      try {
+        await window.angelFirebaseAuth.resendVerificationForCredentials(
+          pendingUnverifiedCredentials.email,
+          pendingUnverifiedCredentials.password
+        );
+        showAuthNotice('Ponownie wysłano link weryfikacyjny na adres ' + pendingUnverifiedCredentials.email, true);
+        showToast('Wysłano ponownie link weryfikacyjny');
+      } catch (err) {
+        showAuthError(err?.message || 'Nie udało się wysłać linku ponownie.');
+      }
+    }
+    window.handleResendVerification = handleResendVerification;
+
+    async function handlePasswordResetRequest(e) {
+      e.preventDefault();
+      clearAuthFeedback();
+      const emailInput = document.getElementById('resetPasswordEmail');
+      const cleanEmail = normalizeEmail(emailInput?.value || '');
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        showAuthError('Podaj poprawny adres e-mail.');
+        return;
+      }
+
+      const knownEmails = new Set([
+        ...(window.REGISTERED_EMAILS || []).map(normalizeEmail),
+        ...(window.ADMIN_EMAILS || []).map(normalizeEmail),
+        ...Object.keys(window.PROFILE_NAMES || {}).map(normalizeEmail)
+      ].filter(Boolean));
+
+      if (knownEmails.size > 0 && !knownEmails.has(cleanEmail)) {
+        showAuthError('Podany adres e-mail nie występuje w bazie kont sklepu.');
+        return;
+      }
+
+      try {
+        await window.angelFirebaseAuth.sendPasswordReset(cleanEmail);
+        if (emailInput) emailInput.value = '';
+        showAuthNotice(`Link do zresetowania hasła został wysłany na adres ${cleanEmail}. Sprawdź skrzynkę odbiorczą (oraz folder SPAM).`, false);
+        showToast('Wysłano link resetujący hasło');
+      } catch (err) {
+        if (err?.code === 'auth/user-not-found') {
+          showAuthError('Podany adres e-mail nie występuje w bazie kont.');
+        } else {
+          showAuthError(err?.message || 'Nie udało się wysłać linku resetującego hasło.');
+        }
+      }
+    }
+    window.handlePasswordResetRequest = handlePasswordResetRequest;
 
     async function handleLogout() {
       await window.angelFirebaseAuth.logoutUser();
@@ -3165,6 +3407,7 @@
       createUserWithEmailAndPassword,
       signInWithEmailAndPassword,
       sendEmailVerification,
+      sendPasswordResetEmail,
       updateProfile,
       signOut
     } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
@@ -3202,6 +3445,8 @@
       orders: "orders"
     };
     const profileNamesDocRef = doc(db, "store_meta", "profile_names");
+    const shippingConfigDocRef = doc(db, "store_meta", "shipping_config");
+    const registeredUsersDocRef = doc(db, "store_meta", "registered_users");
 
     let bypassNextAuthChange = false;
 
@@ -3283,6 +3528,34 @@
       );
     }
 
+    async function recordRegisteredClient(email, displayName = "") {
+      const cleanEmail = String(email || "").trim().toLowerCase();
+      if (!cleanEmail) return;
+      try {
+        const snap = await getDoc(registeredUsersDocRef).catch(() => null);
+        const currentList = snap?.exists() && Array.isArray(snap.data()?.emails) ? snap.data().emails : [];
+        if (!currentList.includes(cleanEmail)) {
+          await setDoc(
+            registeredUsersDocRef,
+            { emails: [...currentList, cleanEmail], updatedAt: Date.now() },
+            { merge: true }
+          );
+        }
+        window.REGISTERED_EMAILS = Array.from(new Set([...(window.REGISTERED_EMAILS || []), cleanEmail]));
+        if (displayName) {
+          const profSnap = await getDoc(profileNamesDocRef).catch(() => null);
+          const profMap = profSnap?.exists() ? (profSnap.data()?.map || {}) : {};
+          if (!profMap[cleanEmail]) {
+            const nextMap = { ...profMap, [cleanEmail]: displayName };
+            window.PROFILE_NAMES = nextMap;
+            await setDoc(profileNamesDocRef, { map: nextMap, updatedAt: Date.now() });
+          }
+        }
+      } catch (e) {
+        console.error("Error recording registered client:", e);
+      }
+    }
+
     window.angelFirebaseStore = {
       db,
       COLS,
@@ -3322,6 +3595,10 @@
       deleteCarrier: async (id) => {
         await deleteDoc(doc(db, COLS.carriers, String(id)));
       },
+      saveShippingConfig: async (cfg) => {
+        const threshold = Math.max(0, Math.round(Number(cfg?.freeShippingThreshold ?? 600) || 0));
+        await setDoc(shippingConfigDocRef, { freeShippingThreshold: threshold, updatedAt: Date.now() }, { merge: true });
+      },
       saveBanner: async (b) => {
         await setDoc(doc(db, COLS.banners, String(b.id)), { ...b, updatedAt: Date.now() });
       },
@@ -3331,7 +3608,7 @@
       saveAdminEmail: async (email, oldEmail = null) => {
         const clean = String(email || "").trim().toLowerCase();
         if (oldEmail && oldEmail.toLowerCase() !== clean) await deleteDoc(doc(db, COLS.admins, encodeURIComponent(oldEmail.toLowerCase())));
-        await setDoc(doc(db, COLS.admins, encodeURIComponent(clean)), { email: clean, updatedAt: Date.now() });
+        await setDoc(doc(db, COLS.admins, encodeURIComponent(clean)), { email: clean, role: "admin", updatedAt: Date.now() });
       },
       deleteAdminEmail: async (email) => {
         await deleteDoc(doc(db, COLS.admins, encodeURIComponent(String(email || "").trim().toLowerCase())));
@@ -3344,7 +3621,7 @@
         await setDoc(profileNamesDocRef, { map: profileNames || {}, updatedAt: Date.now() });
       },
       loadAllCollections: async () => {
-        const [products, categories, promos, carriers, banners, adminList, orders, profilesSnap] = await Promise.all([
+        const [products, categories, promos, carriers, banners, adminList, orders, profilesSnap, shippingSnap, regSnap] = await Promise.all([
           fetchCol(COLS.products, mapProduct),
           fetchCol(COLS.categories, mapCategory),
           fetchCol(COLS.promos, mapPromo),
@@ -3352,8 +3629,13 @@
           fetchCol(COLS.banners, mapBanner),
           fetchCol(COLS.admins, mapAdmin),
           fetchCol(COLS.orders, mapOrder),
-          getDoc(profileNamesDocRef).catch(() => null)
+          getDoc(profileNamesDocRef).catch(() => null),
+          getDoc(shippingConfigDocRef).catch(() => null),
+          getDoc(registeredUsersDocRef).catch(() => null)
         ]);
+        const threshold = shippingSnap?.exists() && typeof shippingSnap.data()?.freeShippingThreshold === "number"
+          ? Math.max(0, Math.round(shippingSnap.data().freeShippingThreshold))
+          : 600;
         return {
           products,
           categories,
@@ -3362,6 +3644,8 @@
           banners,
           admins: adminList.filter(Boolean),
           orders,
+          freeShippingThreshold: threshold,
+          registeredEmails: regSnap?.exists() && Array.isArray(regSnap.data()?.emails) ? regSnap.data().emails : [],
           profileNames: profilesSnap?.exists() ? (profilesSnap.data()?.map || {}) : {}
         };
       },
@@ -3406,6 +3690,25 @@
             window.renderAllStoreUI?.();
           }),
           onSnapshot(
+            shippingConfigDocRef,
+            (snap) => {
+              if (snap.exists() && typeof snap.data()?.freeShippingThreshold === "number") {
+                window.FREE_SHIPPING_THRESHOLD = Math.max(0, Math.round(snap.data().freeShippingThreshold));
+              }
+              window.renderAllStoreUI?.();
+            },
+            (err) => console.error("Firestore error (store_meta/shipping_config):", err)
+          ),
+          onSnapshot(
+            registeredUsersDocRef,
+            (snap) => {
+              window.REGISTERED_EMAILS = snap.exists() && Array.isArray(snap.data()?.emails)
+                ? snap.data().emails.map((e) => String(e).toLowerCase())
+                : [];
+            },
+            (err) => console.error("Firestore error (store_meta/registered_users):", err)
+          ),
+          onSnapshot(
             profileNamesDocRef,
             (snap) => {
               window.PROFILE_NAMES = snap.exists() ? (snap.data()?.map || {}) : {};
@@ -3432,30 +3735,40 @@
       auth,
       loginWithEmail: async (email, password) => {
         bypassNextAuthChange = true;
-        const cred = await signInWithEmailAndPassword(auth, email, password);
-        if (!cred.user.emailVerified) {
-          await sendEmailVerification(cred.user);
-          await signOut(auth);
+        try {
+          const cred = await signInWithEmailAndPassword(auth, email, password);
+          await recordRegisteredClient(cred.user.email, cred.user.displayName || "");
+          if (!cred.user.emailVerified) {
+            await sendEmailVerification(cred.user);
+            await signOut(auth);
+            const err = new Error("Zweryfikuj adres e-mail przed zalogowaniem.");
+            err.code = "auth/email-not-verified";
+            err.unverifiedEmail = cred.user.email;
+            throw err;
+          }
+          window.state.currentUser = cred.user;
+          window.handleAuthStateChange?.(cred.user);
+          window.renderAllStoreUI?.();
+          return cred.user;
+        } finally {
           bypassNextAuthChange = false;
-          const err = new Error("Zweryfikuj adres e-mail przed zalogowaniem.");
-          err.code = "auth/email-not-verified";
-          err.unverifiedEmail = cred.user.email;
-          throw err;
         }
-        bypassNextAuthChange = false;
-        window.state.currentUser = cred.user;
-        window.handleAuthStateChange?.(cred.user);
-        window.renderAllStoreUI?.();
-        return cred.user;
       },
       registerWithEmail: async (name, email, password) => {
         bypassNextAuthChange = true;
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
-        if (name) await updateProfile(cred.user, { displayName: name });
-        await sendEmailVerification(cred.user);
-        await signOut(auth);
-        bypassNextAuthChange = false;
-        return cred.user;
+        try {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          if (name) await updateProfile(cred.user, { displayName: name });
+          await recordRegisteredClient(email, name);
+          await sendEmailVerification(cred.user);
+          await signOut(auth);
+          return cred.user;
+        } finally {
+          bypassNextAuthChange = false;
+        }
+      },
+      sendPasswordReset: async (email) => {
+        await sendPasswordResetEmail(auth, email);
       },
       updateUserDisplayName: async (newName) => {
         if (auth.currentUser) {
@@ -3468,10 +3781,13 @@
       },
       resendVerificationForCredentials: async (email, password) => {
         bypassNextAuthChange = true;
-        const cred = await signInWithEmailAndPassword(auth, email, password);
-        if (!cred.user.emailVerified) await sendEmailVerification(cred.user);
-        await signOut(auth);
-        bypassNextAuthChange = false;
+        try {
+          const cred = await signInWithEmailAndPassword(auth, email, password);
+          if (!cred.user.emailVerified) await sendEmailVerification(cred.user);
+          await signOut(auth);
+        } finally {
+          bypassNextAuthChange = false;
+        }
       },
       logoutUser: async () => {
         await signOut(auth);
@@ -3489,6 +3805,9 @@
         window.handleAuthStateChange?.(null);
         window.renderAllStoreUI?.();
         return;
+      }
+      if (user && user.email) {
+        await recordRegisteredClient(user.email, user.displayName || "");
       }
       window.state.currentUser = user || null;
       window.handleAuthStateChange?.(user || null);
