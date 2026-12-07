@@ -1,4 +1,4 @@
-const FREE_SHIPPING_THRESHOLD = 600;
+const DEFAULT_FREE_SHIPPING_THRESHOLD = 600;
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const COOKIE_CONSENT_NAME = 'ak_cookie_consent';
 
@@ -23,12 +23,14 @@ const ORDER_STATUSES = [
   'Anulowane'
 ];
 
+let FREE_SHIPPING_THRESHOLD = DEFAULT_FREE_SHIPPING_THRESHOLD;
 let CATEGORIES = [];
 let PRODUCTS = [];
 let CARRIERS = [];
 let PROMO_CODES = [];
 let BANNERS = [];
 let ADMIN_EMAILS = [];
+let REGISTERED_EMAILS = [];
 let PROFILE_NAMES = {};
 
 let adminUploadedImageDataUrl = '';
@@ -66,13 +68,68 @@ const state = {
 };
 
 function exposeDebugState() {
+  window.FREE_SHIPPING_THRESHOLD = FREE_SHIPPING_THRESHOLD;
   window.CATEGORIES = CATEGORIES;
   window.PRODUCTS = PRODUCTS;
   window.CARRIERS = CARRIERS;
   window.PROMO_CODES = PROMO_CODES;
   window.BANNERS = BANNERS;
   window.ADMIN_EMAILS = ADMIN_EMAILS;
+  window.REGISTERED_EMAILS = REGISTERED_EMAILS;
+  window.PROFILE_NAMES = PROFILE_NAMES;
   window.state = state;
+}
+
+/* ==================== PRÓG DARMOWEJ DOSTAWY ==================== */
+
+function getFreeShippingThreshold() {
+  const val = Number(FREE_SHIPPING_THRESHOLD);
+  return Number.isFinite(val) && val >= 0 ? Math.round(val) : DEFAULT_FREE_SHIPPING_THRESHOLD;
+}
+
+function renderFreeShippingSettingsUI() {
+  const threshold = getFreeShippingThreshold();
+  const inp =
+    document.getElementById('adminFreeShippingThresholdInput') ||
+    document.getElementById('freeShippingThresholdInput');
+  const lbl = document.getElementById('currentFreeShippingThresholdLabel');
+  if (inp && document.activeElement !== inp) {
+    inp.value = String(threshold);
+  }
+  if (lbl) {
+    lbl.textContent = formatPLN(threshold);
+  }
+}
+
+async function handleAdminSaveFreeShippingThreshold(event) {
+  event.preventDefault();
+  if (!isCurrentUserAdmin()) {
+    showToast('Brak uprawnień administratora');
+    return;
+  }
+  const inp =
+    document.getElementById('adminFreeShippingThresholdInput') ||
+    document.getElementById('freeShippingThresholdInput');
+  const rawVal = Number(inp?.value);
+  if (!Number.isFinite(rawVal) || rawVal < 0) {
+    showToast('Podaj prawidłową kwotę darmowej dostawy (0 lub więcej)');
+    return;
+  }
+
+  const cleanThreshold = Math.round(rawVal);
+  try {
+    FREE_SHIPPING_THRESHOLD = cleanThreshold;
+    if (window.angelFirebaseStore?.saveFreeShippingThreshold) {
+      await window.angelFirebaseStore.saveFreeShippingThreshold(cleanThreshold);
+    } else if (window.angelFirebaseStore?.saveShippingConfig) {
+      await window.angelFirebaseStore.saveShippingConfig({ freeShippingThreshold: cleanThreshold });
+    }
+    refreshAllViewsFromState();
+    showToast(`Zapisano próg darmowej dostawy: ${formatPLN(cleanThreshold)}`);
+  } catch (err) {
+    console.error('Błąd zapisu progu darmowej dostawy:', err);
+    showToast('Błąd zapisu progu darmowej dostawy');
+  }
 }
 
 /* ==================== PLIKI COOKIES WYŁĄCZNIE W PRZEGLĄDARCE ==================== */
@@ -815,7 +872,7 @@ function renderDraftAdminSizes() {
     .join('');
 }
 
-/* ==================== ADMINISTRATORZY ==================== */
+/* ==================== ADMINISTRATORZY (DOMYŚLNIE KLIENT, AWANS TYLKO PO DODANIU E-MAILA) ==================== */
 
 function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase();
@@ -825,15 +882,6 @@ function isCurrentUserAdmin() {
   if (!state.currentUser || !state.currentUser.emailVerified) return false;
   const email = normalizeEmail(state.currentUser.email);
   return Boolean(email) && ADMIN_EMAILS.includes(email);
-}
-
-async function claimOwnerIfFirstLogin(user) {
-  if (!user || !user.emailVerified) return;
-  const email = normalizeEmail(user.email);
-  if (email && ADMIN_EMAILS.length === 0) {
-    ADMIN_EMAILS = [email];
-    await window.angelFirebaseStore?.saveAdminEmail?.(email);
-  }
 }
 
 function startEditAdminEmail(email) {
@@ -849,13 +897,17 @@ function cancelEditAdminEmail() {
   editingAdminEmail = null;
   const inp = document.getElementById('newAdminEmailInput');
   if (inp) inp.value = '';
-  document.getElementById('adminEmailFormTitle').textContent = 'Dodaj lub edytuj adres e-mail administratora';
+  document.getElementById('adminEmailFormTitle').textContent = 'Nadaj uprawnienia administratora (dodaj adres e-mail klienta)';
   document.getElementById('submitAdminEmailBtn').textContent = 'Zapisz';
   document.getElementById('cancelEditAdminEmailBtn')?.classList.add('hidden');
 }
 
 async function handleAdminSaveEmail(event) {
   event.preventDefault();
+  if (!isCurrentUserAdmin()) {
+    showToast('Brak uprawnień administratora');
+    return;
+  }
   const clean = normalizeEmail(document.getElementById('newAdminEmailInput')?.value || '');
   if (!clean || !clean.includes('@')) return;
 
@@ -866,7 +918,7 @@ async function handleAdminSaveEmail(event) {
       await window.angelFirebaseStore?.saveAdminEmail?.(clean, prev);
       cancelEditAdminEmail();
       refreshAllViewsFromState();
-      showToast('Zaktualizowano administratora');
+      showToast(`Zaktualizowano administratora: ${clean}`);
       return;
     }
 
@@ -876,13 +928,18 @@ async function handleAdminSaveEmail(event) {
     }
     cancelEditAdminEmail();
     refreshAllViewsFromState();
-    showToast('Dodano administratora');
+    showToast(`Nadano uprawnienia administratora dla ${clean}`);
   } catch (err) {
     console.error('Błąd zapisu administratora:', err);
+    showToast('Błąd zapisu administratora');
   }
 }
 
 async function removeAdminEmail(email) {
+  if (!isCurrentUserAdmin()) {
+    showToast('Brak uprawnień administratora');
+    return;
+  }
   const clean = normalizeEmail(email);
   const currentEmail = normalizeEmail(state.currentUser?.email);
   if (clean === currentEmail) {
@@ -894,7 +951,7 @@ async function removeAdminEmail(email) {
     ADMIN_EMAILS = ADMIN_EMAILS.filter((e) => e !== clean);
     await window.angelFirebaseStore?.deleteAdminEmail?.(clean);
     refreshAllViewsFromState();
-    showToast('Usunięto administratora');
+    showToast(`Konto ${clean} ma teraz rolę Klient`);
   } catch (err) {
     console.error('Błąd usuwania administratora:', err);
   }
@@ -906,7 +963,7 @@ function renderAdminEmailsList() {
   const currentEmail = normalizeEmail(state.currentUser?.email);
 
   if (ADMIN_EMAILS.length === 0) {
-    listEl.innerHTML = `<div class="p-4 rounded-xl border border-zinc-200 text-xs text-zinc-500 text-center">Brak wpisów w kolekcji administratorów.</div>`;
+    listEl.innerHTML = `<div class="p-4 rounded-xl border border-zinc-200 text-xs text-zinc-500 text-center">Brak wpisów w kolekcji administratorów (wszyscy użytkownicy mają rolę Klient).</div>`;
     return;
   }
 
@@ -1142,6 +1199,7 @@ function refreshAllViewsFromState() {
     state.adminProductCategory = 'all';
   }
 
+  renderFreeShippingSettingsUI();
   renderTopBanners();
   renderCategoriesUI();
   updateOrdersBadge();
@@ -1271,6 +1329,12 @@ function saveUserWorkspaceState() {
 }
 
 window.onAngelCollectionsUpdated = function (snapshot = {}) {
+  if (typeof snapshot.freeShippingThreshold === 'number') {
+    isApplyingRemoteFirestore = true;
+    FREE_SHIPPING_THRESHOLD = Math.max(0, Math.round(snapshot.freeShippingThreshold));
+    isApplyingRemoteFirestore = false;
+    refreshAllViewsFromState();
+  }
   if (Array.isArray(snapshot.products)) applyProductsFromCollection(snapshot.products);
   if (Array.isArray(snapshot.categories)) applyCategoriesFromCollection(snapshot.categories);
   if (Array.isArray(snapshot.promos)) applyPromosFromCollection(snapshot.promos);
@@ -1278,6 +1342,10 @@ window.onAngelCollectionsUpdated = function (snapshot = {}) {
   if (Array.isArray(snapshot.banners)) applyBannersFromCollection(snapshot.banners);
   if (Array.isArray(snapshot.admins)) applyAdminsFromCollection(snapshot.admins);
   if (Array.isArray(snapshot.orders)) applyOrdersFromCollection(snapshot.orders);
+  if (Array.isArray(snapshot.registeredEmails)) {
+    REGISTERED_EMAILS = snapshot.registeredEmails.map(normalizeEmail).filter(Boolean);
+    exposeDebugState();
+  }
   if (snapshot.profileNames && typeof snapshot.profileNames === 'object') {
     isApplyingRemoteFirestore = true;
     PROFILE_NAMES = snapshot.profileNames;
@@ -1296,6 +1364,9 @@ async function initFirebaseStoreSync() {
     if (typeof window.angelFirebaseStore.loadAllCollections === 'function') {
       const initial = await window.angelFirebaseStore.loadAllCollections();
       isApplyingRemoteFirestore = true;
+      if (typeof initial.freeShippingThreshold === 'number') {
+        FREE_SHIPPING_THRESHOLD = Math.max(0, Math.round(initial.freeShippingThreshold));
+      }
       PRODUCTS = (initial.products || []).map((p) => ({
         ...p,
         id: p.id || p._docId,
@@ -1316,6 +1387,7 @@ async function initFirebaseStoreSync() {
       CARRIERS = (initial.carriers || []).map((c) => ({ ...c, id: c.id || c._docId }));
       BANNERS = (initial.banners || []).map((b) => ({ ...b, id: b.id || b._docId }));
       ADMIN_EMAILS = (initial.admins || []).map(normalizeEmail).filter(Boolean);
+      REGISTERED_EMAILS = (initial.registeredEmails || []).map(normalizeEmail).filter(Boolean);
       state.orders = (initial.orders || []).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
       PROFILE_NAMES = initial.profileNames || {};
       isApplyingRemoteFirestore = false;
@@ -1367,6 +1439,7 @@ function openAdminPanelScreen() {
   setActiveScreen('admin');
   renderDraftAdminSizes();
   updateAdminPricePreview();
+  renderFreeShippingSettingsUI();
   syncAdminPanelAccessUI();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1388,6 +1461,7 @@ function renderAllAdminLists() {
   renderPromoScopeInputs();
   renderAdminPromoCodesList();
   renderAdminCarriersList();
+  renderFreeShippingSettingsUI();
   renderAdminBannersList();
   renderAdminEmailsList();
 }
@@ -1405,15 +1479,15 @@ function syncAdminPanelAccessUI() {
     guardNotice.classList.remove('hidden');
     authContent.classList.add('hidden');
     if (guardTitle) guardTitle.textContent = 'Wymagane zweryfikowane logowanie administratora';
-    if (guardMsg) guardMsg.textContent = 'Zaloguj się przez e-mail i hasło na zweryfikowane konto administratora.';
+    if (guardMsg) guardMsg.textContent = 'Zaloguj się przez e-mail i hasło na zweryfikowane konto dodane przez administratora.';
     return;
   }
 
   if (!isCurrentUserAdmin()) {
     guardNotice.classList.remove('hidden');
     authContent.classList.add('hidden');
-    if (guardTitle) guardTitle.textContent = 'Brak uprawnień administratora';
-    if (guardMsg) guardMsg.textContent = `Konto ${state.currentUser.email} nie posiada uprawnień administratora sklepu.`;
+    if (guardTitle) guardTitle.textContent = 'Brak uprawnień administratora (rola: Klient)';
+    if (guardMsg) guardMsg.textContent = `Konto ${state.currentUser.email} ma rolę Klient. Uprawnienia administratora nadaje administrator w panelu.`;
     return;
   }
 
@@ -1429,14 +1503,20 @@ function switchAdminTab(tab) {
   document.getElementById('adminCategorySection')?.classList.toggle('hidden', tab !== 'category');
   document.getElementById('adminPromoSection')?.classList.toggle('hidden', tab !== 'promo');
   document.getElementById('adminCarrierSection')?.classList.toggle('hidden', tab !== 'carrier');
+  document.getElementById('adminShippingSection')?.classList.toggle('hidden', tab !== 'shipping');
   document.getElementById('adminBannerSection')?.classList.toggle('hidden', tab !== 'banner');
   document.getElementById('adminAdminsSection')?.classList.toggle('hidden', tab !== 'admins');
+
+  if (tab === 'shipping' || tab === 'carrier') {
+    renderFreeShippingSettingsUI();
+  }
 
   const map = {
     product: 'adminTabProductBtn',
     category: 'adminTabCategoryBtn',
     promo: 'adminTabPromoBtn',
     carrier: 'adminTabCarrierBtn',
+    shipping: 'adminTabShippingBtn',
     banner: 'adminTabBannerBtn',
     admins: 'adminTabAdminsBtn'
   };
@@ -2152,7 +2232,7 @@ function handleImageFallback(imgEl) {
     );
 }
 
-/* ==================== LOGOWANIE I PROFIL ==================== */
+/* ==================== LOGOWANIE, ZAKŁADANIE KONTA, RESET HASŁA I PROFIL ==================== */
 
 function getEffectiveUserDisplayName(user) {
   if (!user) return '';
@@ -2162,15 +2242,12 @@ function getEffectiveUserDisplayName(user) {
 
 window.handleAuthStateChange = async function (user) {
   state.currentUser = user && user.emailVerified ? user : null;
-  if (state.currentUser) {
-    await claimOwnerIfFirstLogin(state.currentUser);
-    if (window.angelFirebaseStore?.loadUserWorkspace) {
-      try {
-        const ws = await window.angelFirebaseStore.loadUserWorkspace(state.currentUser.uid);
-        if (ws) applyUserWorkspaceData(ws);
-      } catch (e) {
-        console.warn('Odczyt danych użytkownika z Firestore:', e);
-      }
+  if (state.currentUser && window.angelFirebaseStore?.loadUserWorkspace) {
+    try {
+      const ws = await window.angelFirebaseStore.loadUserWorkspace(state.currentUser.uid);
+      if (ws) applyUserWorkspaceData(ws);
+    } catch (e) {
+      console.warn('Odczyt danych użytkownika z Firestore:', e);
     }
   }
   refreshAllViewsFromState();
@@ -2278,23 +2355,38 @@ function closeAuthModal() {
 function switchAuthTab(tab) {
   const loginForm = document.getElementById('loginForm');
   const registerForm = document.getElementById('registerForm');
+  const resetForm = document.getElementById('resetPasswordForm');
   const tabLogin = document.getElementById('tabLoginBtn');
   const tabRegister = document.getElementById('tabRegisterBtn');
+  const tabReset = document.getElementById('tabResetBtn');
   const titleEl = document.getElementById('authModalTitle');
   clearAuthError();
 
-  if (tab === 'register') {
-    loginForm?.classList.add('hidden');
-    registerForm?.classList.remove('hidden');
-    if (tabRegister) tabRegister.className = 'py-2 rounded-xl bg-white text-zinc-900 shadow-xs transition-all';
-    if (tabLogin) tabLogin.className = 'py-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all';
-    if (titleEl && !state.currentUser) titleEl.textContent = 'Utwórz konto';
-  } else {
-    registerForm?.classList.add('hidden');
-    loginForm?.classList.remove('hidden');
-    if (tabLogin) tabLogin.className = 'py-2 rounded-xl bg-white text-zinc-900 shadow-xs transition-all';
-    if (tabRegister) tabRegister.className = 'py-2 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all';
-    if (titleEl && !state.currentUser) titleEl.textContent = 'Logowanie';
+  const mode = tab === 'register' ? 'register' : tab === 'reset' ? 'reset' : 'login';
+  const activeTabClass = 'py-2 px-1.5 rounded-xl bg-white text-zinc-900 shadow-xs transition-all';
+  const inactiveTabClass = 'py-2 px-1.5 rounded-xl text-zinc-600 hover:text-zinc-900 transition-all';
+
+  loginForm?.classList.toggle('hidden', mode !== 'login');
+  registerForm?.classList.toggle('hidden', mode !== 'register');
+  resetForm?.classList.toggle('hidden', mode !== 'reset');
+
+  if (tabLogin) tabLogin.className = mode === 'login' ? activeTabClass : inactiveTabClass;
+  if (tabRegister) tabRegister.className = mode === 'register' ? activeTabClass : inactiveTabClass;
+  if (tabReset) tabReset.className = mode === 'reset' ? activeTabClass : inactiveTabClass;
+
+  if (titleEl && !state.currentUser) {
+    if (mode === 'register') titleEl.textContent = 'Zakładanie konta';
+    else if (mode === 'reset') titleEl.textContent = 'Resetowanie hasła';
+    else titleEl.textContent = 'Logowanie';
+  }
+
+  if (mode === 'reset') {
+    const loginEmailVal = (document.getElementById('loginEmail')?.value || '').trim();
+    const resetEmailInp = document.getElementById('resetPasswordEmail');
+    if (resetEmailInp && loginEmailVal && !resetEmailInp.value) {
+      resetEmailInp.value = loginEmailVal;
+    }
+    resetEmailInp?.focus();
   }
 }
 
@@ -2337,6 +2429,8 @@ function mapAuthError(err) {
     case 'auth/user-not-found':
     case 'auth/wrong-password':
       return 'Nieprawidłowy e-mail lub hasło.';
+    case 'auth/too-many-requests':
+      return 'Zbyt wiele prób. Spróbuj ponownie za chwilę.';
     default:
       return err?.message || 'Błąd uwierzytelniania.';
   }
@@ -2373,6 +2467,55 @@ async function handleEmailLogin(event) {
   }
 }
 
+function isEmailKnownInStoreBase(cleanEmail) {
+  const known = new Set([
+    ...(REGISTERED_EMAILS || []).map(normalizeEmail),
+    ...(ADMIN_EMAILS || []).map(normalizeEmail),
+    ...Object.keys(PROFILE_NAMES || {}).map(normalizeEmail)
+  ].filter(Boolean));
+  if (known.size === 0) return true;
+  return known.has(cleanEmail);
+}
+
+async function handlePasswordResetRequest(event) {
+  event.preventDefault();
+  clearAuthError();
+  const inp = document.getElementById('resetPasswordEmail');
+  const email = normalizeEmail(inp?.value || '');
+  if (!email || !email.includes('@')) {
+    showAuthError('Podaj prawidłowy adres e-mail.');
+    return;
+  }
+  if (!window.angelFirebaseAuth?.sendPasswordReset) {
+    showAuthError('Moduł resetowania hasła nie jest jeszcze gotowy.');
+    return;
+  }
+  if (!isEmailKnownInStoreBase(email)) {
+    showAuthError('Podany adres e-mail nie występuje w bazie kont sklepu.');
+    return;
+  }
+
+  try {
+    await window.angelFirebaseAuth.sendPasswordReset(email);
+    const loginEmailInp = document.getElementById('loginEmail');
+    if (loginEmailInp) loginEmailInp.value = email;
+    if (inp) inp.value = '';
+    showAuthNotice(
+      `Link do zresetowania hasła został wysłany na adres ${email}. Sprawdź skrzynkę odbiorczą (oraz folder SPAM).`,
+      false
+    );
+    showToast('Wysłano link do resetu hasła');
+  } catch (err) {
+    if (err?.code === 'auth/user-not-found') {
+      showAuthError('Podany adres e-mail nie występuje w bazie kont.');
+      return;
+    }
+    showAuthError(mapAuthError(err));
+  }
+}
+
+const handlePasswordReset = handlePasswordResetRequest;
+
 async function handleResendVerification() {
   if (!pendingUnverifiedCredentials?.email || !pendingUnverifiedCredentials?.password) return;
   try {
@@ -2390,7 +2533,7 @@ async function handleEmailRegister(event) {
   event.preventDefault();
   clearAuthError();
   const name = document.getElementById('registerName')?.value.trim();
-  const email = document.getElementById('registerEmail')?.value.trim();
+  const email = normalizeEmail(document.getElementById('registerEmail')?.value || '');
   const password = document.getElementById('registerPassword')?.value || '';
   if (!window.angelFirebaseAuth?.registerWithEmail) {
     showAuthError('Moduł rejestracji nie jest jeszcze gotowy.');
@@ -2398,8 +2541,12 @@ async function handleEmailRegister(event) {
   }
   try {
     pendingUnverifiedCredentials = { email, password };
+    if (email && !REGISTERED_EMAILS.includes(email)) {
+      REGISTERED_EMAILS.push(email);
+      exposeDebugState();
+    }
     if (email && name) {
-      PROFILE_NAMES[normalizeEmail(email)] = name;
+      PROFILE_NAMES[email] = name;
       await window.angelFirebaseStore?.saveProfileNames?.(PROFILE_NAMES);
     }
     await window.angelFirebaseAuth.registerWithEmail(name, email, password);
@@ -2407,7 +2554,7 @@ async function handleEmailRegister(event) {
     const loginEmailInp = document.getElementById('loginEmail');
     if (loginEmailInp) loginEmailInp.value = email;
     showAuthNotice(
-      `Konto utworzone. Wysłaliśmy link weryfikacyjny na ${email}. Zweryfikuj adres e-mail, zanim zalogujesz się do sklepu.`,
+      `Konto utworzone (domyślnie jako Klient). Wysłaliśmy link weryfikacyjny na ${email}. Zweryfikuj adres e-mail przed zalogowaniem.`,
       true
     );
   } catch (err) {
@@ -2536,8 +2683,9 @@ function doesItemMatchPromo(item, promo) {
 }
 
 function getSelectedDeliveryFee() {
+  const threshold = getFreeShippingThreshold();
   const itemsSubtotal = state.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-  if (itemsSubtotal === 0 || CARRIERS.length === 0 || itemsSubtotal >= FREE_SHIPPING_THRESHOLD) return 0;
+  if (itemsSubtotal === 0 || CARRIERS.length === 0 || (threshold > 0 && itemsSubtotal >= threshold)) return 0;
 
   const carrierId = document.getElementById('carrierSelect')?.value || CARRIERS[0].id;
   const carrier = CARRIERS.find((c) => c.id === carrierId) || CARRIERS[0];
@@ -2546,6 +2694,7 @@ function getSelectedDeliveryFee() {
 }
 
 function calculateCartTotals() {
+  const threshold = getFreeShippingThreshold();
   const itemsSubtotal = state.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
   let discount = 0;
   let promoMessage = '';
@@ -2570,10 +2719,11 @@ function calculateCartTotals() {
   const discountedSubtotal = Math.max(0, itemsSubtotal - discount);
   const shippingCost = getSelectedDeliveryFee();
   const total = discountedSubtotal + shippingCost;
-  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - discountedSubtotal);
-  const freeShippingProgress = Math.min(100, Math.round((discountedSubtotal / FREE_SHIPPING_THRESHOLD) * 100));
+  const remainingForFreeShipping = threshold > 0 ? Math.max(0, threshold - discountedSubtotal) : 0;
+  const freeShippingProgress =
+    threshold <= 0 ? 100 : Math.min(100, Math.round((discountedSubtotal / threshold) * 100));
 
-  return { itemsSubtotal, discount, promoMessage, discountedSubtotal, shippingCost, total, remainingForFreeShipping, freeShippingProgress };
+  return { itemsSubtotal, discount, promoMessage, discountedSubtotal, shippingCost, total, remainingForFreeShipping, freeShippingProgress, threshold };
 }
 
 function applyCheckoutScreenPromo() {
@@ -2615,12 +2765,15 @@ function updateCartUI() {
   const freeBar = document.getElementById('freeShippingBar');
   if (freeBar) freeBar.style.width = `${totals.freeShippingProgress}%`;
   if (freeText) {
-    freeText.textContent =
-      totals.itemsSubtotal === 0
-        ? `Darmowa dostawa od ${formatPLN(FREE_SHIPPING_THRESHOLD)}.`
-        : totals.remainingForFreeShipping > 0
-          ? `Brakuje ${formatPLN(totals.remainingForFreeShipping)} do darmowej dostawy`
-          : 'Darmowa dostawa aktywna';
+    if (totals.threshold === 0) {
+      freeText.textContent = 'Darmowa dostawa dla każdego zamówienia.';
+    } else if (totals.itemsSubtotal === 0) {
+      freeText.textContent = `Darmowa dostawa od ${formatPLN(totals.threshold)}.`;
+    } else if (totals.remainingForFreeShipping > 0) {
+      freeText.textContent = `Brakuje ${formatPLN(totals.remainingForFreeShipping)} do darmowej dostawy (od ${formatPLN(totals.threshold)})`;
+    } else {
+      freeText.textContent = 'Darmowa dostawa aktywna';
+    }
   }
 
   const checkoutBtn = document.getElementById('checkoutBtn');
@@ -2828,6 +2981,11 @@ function renderPaymentSummary() {
   const mode = document.getElementById('deliveryModeSelect')?.value || (carrier.supportsLocker ? 'locker' : 'courier');
   const modeLabel = mode === 'locker' ? 'Punkt odbioru / Paczkomat' : 'Kurier';
 
+  const shippingLabel =
+    totals.threshold === 0
+      ? 'Dostawa (darmowa dla każdego zamówienia)'
+      : `Dostawa (gratis od ${formatPLN(totals.threshold)})`;
+
   box.innerHTML = `
     <div class="font-bold text-zinc-900">Dostawa: ${escapeXml(carrier.name)} — ${escapeXml(modeLabel)}</div>
     <div class="flex justify-between text-zinc-600 pt-1">
@@ -2843,7 +3001,7 @@ function renderPaymentSummary() {
         : ''
     }
     <div class="flex justify-between text-zinc-600">
-      <span>Dostawa</span>
+      <span>${escapeXml(shippingLabel)}</span>
       <span class="font-semibold text-zinc-900">${totals.shippingCost === 0 ? 'GRATIS' : formatPLN(totals.shippingCost)}</span>
     </div>
     <div class="flex justify-between text-sm font-black text-zinc-900 pt-2 border-t border-zinc-200">
@@ -3158,6 +3316,7 @@ window.addEventListener('hashchange', handleHashNavigation);
 
   loadBrowserCookieConsent();
   renderCookieBanner();
+  renderFreeShippingSettingsUI();
   renderTopBanners();
   renderCategoriesUI();
   renderDraftAdminSizes();
