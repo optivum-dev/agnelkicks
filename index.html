@@ -5612,6 +5612,267 @@ renderDraftProductVariants();
 renderDraftGalleryImages();
 
 });
+const _origSyncCartWithLatestProducts = window.syncCartWithLatestProducts;
+  window.syncCartWithLatestProducts = function enhancedSyncCartWithLatestProducts() {
+    if (typeof _origSyncCartWithLatestProducts === 'function') {
+      _origSyncCartWithLatestProducts();
+    }
+    if (!Array.isArray(state.cart) || state.cart.length === 0) return;
+
+    state.cart.forEach((item) => {
+      const prod = window.PRODUCTS.find((p) => p.id === item.id);
+      if (!prod) return;
+      const variants = normalizeProductVariants(prod.variants, prod.image);
+      const matchedVar = item.variant
+        ? variants.find((v) => v.name.toLowerCase() === String(item.variant).toLowerCase())
+        : null;
+      const activeVariantName = matchedVar ? matchedVar.name : (item.variant || '');
+      const activeImg = getActiveImageForProduct({ ...prod, variants }, activeVariantName);
+      item.variant = activeVariantName;
+      if (activeImg) item.image = activeImg;
+    });
+  };
+
+  window.renderProductsGrid = function enhancedRenderProductsGrid() {
+    const grid = document.getElementById('productsGrid');
+    const emptyState = document.getElementById('emptyState');
+    const subheading = document.getElementById('catalogSubheading');
+    if (!grid || !emptyState) return;
+
+    const filtered = getFilteredProducts();
+    if (subheading) {
+      subheading.textContent =
+        window.PRODUCTS.length === 0
+          ? 'Brak dodanych towarów w katalogu'
+          : `Liczba produktów: ${filtered.length} z ${window.PRODUCTS.length}`;
+    }
+
+    if (filtered.length === 0) {
+      grid.innerHTML = '';
+      emptyState.classList.remove('hidden');
+      return;
+    }
+
+    emptyState.classList.add('hidden');
+    grid.innerHTML = filtered
+      .map((p) => {
+        const variants = normalizeProductVariants(p.variants, p.image);
+        const gallery = normalizeProductImages(p.images, p.image, variants);
+        const activeVariant = getSelectedVariantForProduct({ ...p, variants });
+        const displayImg =
+          getActiveImageForProduct({ ...p, variants, images: gallery }, activeVariant?.name || '') ||
+          p.image ||
+          '';
+
+        const sizes = Array.isArray(p.sizes) ? p.sizes : [];
+        if (!state.selectedSizes[p.id] && sizes.length > 0) {
+          state.selectedSizes[p.id] = sizes[0].label;
+        }
+        const chosenSize = state.selectedSizes[p.id] || sizes[0]?.label || '';
+        const chosenStock = chosenSize ? getProductStockForSize(p, chosenSize) : 0;
+        const isWish = state.wishlist.includes(p.id);
+        const subLabel = p.subcategory ? getSubcategoryLabel(p.category, p.subcategory) : '';
+
+        const variantsHtml =
+          variants.length > 0
+            ? `
+            <div class="pt-0.5 space-y-1">
+              <div class="text-[11px] font-semibold text-zinc-500">
+                Rodzaj: <strong class="text-zinc-800">${escapeXml(activeVariant?.name || '')}</strong>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${variants
+                  .map((v) => {
+                    const selected = activeVariant?.name === v.name;
+                    return `
+                      <button
+                        type="button"
+                        onclick="selectProductVariant('${escapeXml(p.id)}', '${escapeXml(v.name)}', event)"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition-all ${
+                          selected
+                            ? 'bg-rose-600 text-white border-rose-600'
+                            : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:border-zinc-400'
+                        }"
+                      >
+                        ${escapeXml(v.name)}
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          `
+            : '';
+
+        return `
+          <article class="card-hover bg-white rounded-3xl border border-zinc-200/90 overflow-hidden flex flex-col justify-between">
+            <div>
+              <div onclick="openProductDetail('${escapeXml(p.id)}')" class="relative aspect-square bg-zinc-100 overflow-hidden cursor-pointer group">
+                <img
+                  src="${escapeXml(displayImg)}"
+                  alt="${escapeXml(p.name)}${activeVariant?.name ? ` — ${escapeXml(activeVariant.name)}` : ''}"
+                  onerror="handleImageFallback(this)"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <button
+                  type="button"
+                  onclick="toggleWishlist('${escapeXml(p.id)}', event)"
+                  aria-label="Ulubione"
+                  class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 hover:bg-white border border-zinc-200 flex items-center justify-center shadow-xs ${isWish ? 'text-rose-600' : 'text-zinc-600 hover:text-rose-600'}"
+                >
+                  <svg class="w-4 h-4" fill="${isWish ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="p-4 sm:p-5 space-y-2.5">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                  ${escapeXml(subLabel ? `${getCategoryLabel(p.category)} • ${subLabel}` : getCategoryLabel(p.category))}
+                </div>
+                <h2 onclick="openProductDetail('${escapeXml(p.id)}')" class="font-extrabold text-base text-zinc-900 leading-snug cursor-pointer hover:text-rose-600 transition-colors line-clamp-2">
+                  ${escapeXml(p.name)}
+                </h2>
+                ${renderPriceBlock(p, 'card')}
+                ${variantsHtml}
+
+                ${
+                  sizes.length > 0
+                    ? `
+                    <div class="pt-1 flex items-center justify-between gap-2">
+                      <select
+                        aria-label="Wybierz rozmiar dla ${escapeXml(p.name)}"
+                        onchange="selectCardSize('${escapeXml(p.id)}', this.value, event)"
+                        class="px-2.5 py-1.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs font-bold text-zinc-800 focus:border-zinc-900 focus:outline-none"
+                      >
+                        ${sizes.map((s) => `<option value="${escapeXml(s.label)}" ${s.label === chosenSize ? 'selected' : ''}>${escapeXml(s.label)} (${Math.max(0, Math.floor(Number(s.qty) || 0))} szt.)</option>`).join('')}
+                      </select>
+                      <span class="text-[11px] font-semibold text-zinc-500">${chosenStock} szt.</span>
+                    </div>
+                  `
+                    : `<p class="text-[11px] text-zinc-400">Brak rozmiarów</p>`
+                }
+              </div>
+            </div>
+
+            <div class="px-4 sm:px-5 pb-4 sm:pb-5">
+              <button
+                type="button"
+                ${chosenStock > 0 ? `onclick="addToCart('${escapeXml(p.id)}', '${escapeXml(chosenSize)}', '${escapeXml(activeVariant?.name || '')}')"` : 'disabled'}
+                class="w-full py-2.5 px-4 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 disabled:bg-zinc-200 disabled:text-zinc-400 disabled:cursor-not-allowed text-white text-xs font-extrabold transition-colors"
+              >
+                ${chosenStock > 0 ? 'Dodaj do koszyka' : 'Brak w rozmiarze'}
+              </button>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  };
+
+  if (typeof renderProductsGrid === 'function' && document.getElementById('productsGrid')) {
+    renderProductsGrid();
+  }
+const _origRenderCartUIForVariants = window.renderCartUI;
+  window.renderCartUI = function enhancedRenderCartUIForVariants() {
+    if (typeof _origRenderCartUIForVariants === 'function') {
+      _origRenderCartUIForVariants();
+    }
+    const itemsContainer = document.getElementById('cartItemsContainer');
+    if (!itemsContainer || !Array.isArray(state.cart) || state.cart.length === 0) return;
+
+    const cards = itemsContainer.children;
+    state.cart.forEach((item, idx) => {
+      const card = cards[idx];
+      if (!card || !item?.variant) return;
+      const infoCol = card.querySelector('.flex-1.min-w-0');
+      if (!infoCol || infoCol.querySelector('[data-cart-variant]')) return;
+
+      const sizeLine = infoCol.querySelector('.text-\\[11px\\].text-zinc-500');
+      const varBadge = document.createElement('div');
+      varBadge.setAttribute('data-cart-variant', '1');
+      varBadge.className = 'text-[11px] text-zinc-500 mt-0.5';
+      varBadge.innerHTML = `Rodzaj: <strong class="text-zinc-800">${escapeXml(item.variant)}</strong>`;
+
+      if (sizeLine && sizeLine.parentNode) {
+        sizeLine.insertAdjacentElement('afterend', varBadge);
+      } else {
+        infoCol.appendChild(varBadge);
+      }
+    });
+  };
+
+  const _origRenderCheckoutCartStepForVariants = window.renderCheckoutCartStep;
+  window.renderCheckoutCartStep = function enhancedRenderCheckoutCartStepForVariants() {
+    if (typeof _origRenderCheckoutCartStepForVariants === 'function') {
+      _origRenderCheckoutCartStepForVariants();
+    }
+    const itemsBox = document.getElementById('checkoutScreenCartItems');
+    if (!itemsBox || !Array.isArray(state.cart) || state.cart.length === 0) return;
+
+    const rows = itemsBox.children;
+    state.cart.forEach((item, idx) => {
+      const row = rows[idx];
+      if (!row || !item?.variant) return;
+      const metaEl = row.querySelector('.text-xs.text-zinc-500');
+      if (!metaEl || metaEl.querySelector('[data-checkout-variant]')) return;
+
+      const span = document.createElement('span');
+      span.setAttribute('data-checkout-variant', '1');
+      span.innerHTML = ` &bull; Rodzaj: <strong>${escapeXml(item.variant)}</strong>`;
+      metaEl.appendChild(span);
+    });
+  };
+
+  function appendVariantsToOrderItemLines(containerEl, ordersList) {
+    if (!containerEl || !Array.isArray(ordersList) || ordersList.length === 0) return;
+    const orderCards = Array.from(containerEl.children);
+
+    ordersList.forEach((ord, ordIdx) => {
+      const card = orderCards[ordIdx];
+      if (!card || !Array.isArray(ord?.items)) return;
+
+      const itemLines = Array.from(card.querySelectorAll('.border-t.border-zinc-100.pt-2\\.5.space-y-1\\.5 > div, .space-y-1 > div')).filter((el) =>
+        el.querySelector('span:first-child')
+      );
+
+      ord.items.forEach((it, itemIdx) => {
+        const line = itemLines[itemIdx];
+        if (!line || !it?.variant) return;
+        const labelSpan = line.querySelector('span:first-child');
+        if (!labelSpan || labelSpan.querySelector('[data-order-variant]')) return;
+
+        const varSpan = document.createElement('span');
+        varSpan.setAttribute('data-order-variant', '1');
+        varSpan.className = 'text-zinc-500 font-semibold';
+        varSpan.textContent = ` • Rodzaj: ${it.variant}`;
+        labelSpan.appendChild(varSpan);
+      });
+    });
+  }
+
+  const _origRenderOrdersScreenForVariants = window.renderOrdersScreen;
+  window.renderOrdersScreen = function enhancedRenderOrdersScreenForVariants() {
+    if (typeof _origRenderOrdersScreenForVariants === 'function') {
+      _origRenderOrdersScreenForVariants();
+    }
+    const listEl = document.getElementById('ordersHistoryList');
+    const visibleOrders = isCurrentUserAdmin() ? state.orders : getOrdersForClientView();
+    appendVariantsToOrderItemLines(listEl, visibleOrders);
+  };
+
+  const _origRenderClientOrdersStatusScreenForVariants = window.renderClientOrdersStatusScreen;
+  window.renderClientOrdersStatusScreen = function enhancedRenderClientOrdersStatusScreenForVariants() {
+    if (typeof _origRenderClientOrdersStatusScreenForVariants === 'function') {
+      _origRenderClientOrdersStatusScreenForVariants();
+    }
+    const contentEl = document.getElementById('clientOrdersAuthorizedContent');
+    appendVariantsToOrderItemLines(contentEl, state.orders);
+  };
+
+  if (typeof renderCartUI === 'function') {
+    renderCartUI();
+  }
     window.onAngelFirestoreError = function (colName, err) {
       showToast(`Błąd Firestore (${colName}): ${err?.message || err?.code || 'odczyt'}`);
     };
