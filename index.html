@@ -577,6 +577,91 @@
                 <span class="text-xs text-zinc-600 font-medium">Podgląd wybranego zdjęcia</span>
               </div>
             </div>
+<div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-4">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <div class="text-xs font-bold uppercase tracking-wider text-zinc-700">Rodzaje (np. kolory) i przypisane zdjęcia</div>
+                  <p class="text-[11px] text-zinc-500 mt-0.5">
+                    Każdy rodzaj może mieć własne zdjęcie (np. rodzaj „Czarny” &rarr; zdjęcie czarnej bluzy, „Biały” &rarr; zdjęcie białej bluzy).
+                  </p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                <div class="sm:col-span-4">
+                  <label for="newVariantNameInput" class="block text-[11px] font-semibold text-zinc-600 mb-1">Rodzaj (np. kolor) *</label>
+                  <input
+                    id="newVariantNameInput"
+                    type="text"
+                    placeholder="np. Czarny, Biały"
+                    class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold focus:border-zinc-900 focus:outline-none"
+                  />
+                </div>
+                <div class="sm:col-span-4">
+                  <label for="newVariantImageUrlInput" class="block text-[11px] font-semibold text-zinc-600 mb-1">URL zdjęcia rodzaju</label>
+                  <input
+                    id="newVariantImageUrlInput"
+                    type="url"
+                    placeholder="https://..."
+                    class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs focus:border-zinc-900 focus:outline-none"
+                  />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="newVariantImageFileInput" class="block text-[11px] font-semibold text-zinc-600 mb-1">Plik</label>
+                  <input
+                    id="newVariantImageFileInput"
+                    type="file"
+                    accept="image/*"
+                    onchange="handleVariantImageFileChange(event)"
+                    class="block w-full text-[11px] text-zinc-600 file:mr-1.5 file:py-1.5 file:px-2 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-zinc-200 file:text-zinc-900 cursor-pointer"
+                  />
+                </div>
+                <div class="sm:col-span-2">
+                  <button
+                    type="button"
+                    onclick="addDraftProductVariant()"
+                    class="w-full px-3 py-2 rounded-xl bg-[#0A0A0C] hover:bg-rose-600 text-white text-xs font-bold transition-colors"
+                  >
+                    + Rodzaj
+                  </button>
+                </div>
+              </div>
+
+              <div id="adminVariantDraftPreview" class="hidden items-center gap-2.5 text-xs text-zinc-600">
+                <img id="adminVariantDraftImg" src="" alt="Podgląd rodzaju" class="w-11 h-11 rounded-lg object-cover border border-zinc-200 bg-white" />
+                <span>Wybrane zdjęcie dla nowego rodzaju</span>
+              </div>
+
+              <div id="adminDraftVariantsList" class="space-y-2"></div>
+
+              <div class="pt-3 border-t border-zinc-200/80 space-y-2.5">
+                <div class="text-xs font-bold uppercase tracking-wider text-zinc-700">Dodatkowe zdjęcia do galerii produktu (wiele zdjęć naraz)</div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input
+                    id="adminExtraImagesFiles"
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onchange="handleExtraImagesFilesChange(event)"
+                    class="block w-full text-xs text-zinc-600 file:mr-2.5 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-zinc-900 file:text-white hover:file:bg-zinc-800 cursor-pointer"
+                  />
+                  <input
+                    id="adminExtraImageUrlInput"
+                    type="url"
+                    placeholder="Lub wklej dodatkowy URL zdjęcia..."
+                    class="flex-1 px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs focus:border-zinc-900 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onclick="addExtraImageUrlToDraft()"
+                    class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold shrink-0"
+                  >
+                    + Dodaj URL
+                  </button>
+                </div>
+                <div id="adminDraftGalleryList" class="flex flex-wrap gap-2 pt-1"></div>
+              </div>
+            </div>
 
             <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
               <div class="text-xs font-bold uppercase tracking-wider text-zinc-700">Cena, rabat i automatyczna najniższa cena z ostatnich 30 dni</div>
@@ -4573,6 +4658,960 @@
       handleInitialHashRouting();
     };
 
+let draftVariantImageDataUrl = '';
+
+let draftProductVariants = [];
+
+let draftExtraImages = [];
+
+
+if (window.state) {
+
+window.state.selectedVariants = window.state.selectedVariants || {};
+
+}
+
+
+function normalizeProductVariants(rawVariants, fallbackImage = '') {
+
+if (!Array.isArray(rawVariants)) return [];
+
+const seen = new Set();
+
+return rawVariants
+
+.map((v, idx) => {
+
+if (typeof v === 'string') {
+
+const name = v.trim();
+
+if (!name) return null;
+
+const key = name.toLowerCase();
+
+if (seen.has(key)) return null;
+
+seen.add(key);
+
+return { id: `var-${idx}-${window.angelSlugify(name) || idx}`, name, image: fallbackImage || '' };
+
+}
+
+if (!v || typeof v !== 'object') return null;
+
+const name = String(v.name || v.label || v.kind || '').trim();
+
+if (!name) return null;
+
+const key = name.toLowerCase();
+
+if (seen.has(key)) return null;
+
+seen.add(key);
+
+return {
+
+id: String(v.id || `var-${idx}-${window.angelSlugify(name) || idx}`),
+
+name,
+
+image: String(v.image || v.imageUrl || v.img || '').trim()
+
+};
+
+})
+
+.filter(Boolean);
+
+}
+
+
+function normalizeProductImages(rawImages, primaryImage = '', variants = []) {
+
+const list = [];
+
+const pushUnique = (src) => {
+
+const clean = String(src || '').trim();
+
+if (clean && !list.includes(clean)) list.push(clean);
+
+};
+
+pushUnique(primaryImage);
+
+if (Array.isArray(rawImages)) {
+
+rawImages.forEach(pushUnique);
+
+}
+
+if (Array.isArray(variants)) {
+
+variants.forEach((v) => pushUnique(v?.image));
+
+}
+
+return list;
+
+}
+
+
+const _origNormalizeProduct = window.angelNormalizeProduct;
+
+window.angelNormalizeProduct = function enhancedNormalizeProduct(raw, index = 0) {
+
+const base = typeof _origNormalizeProduct === 'function' ? _origNormalizeProduct(raw, index) : null;
+
+if (!base) return null;
+
+const variants = normalizeProductVariants(raw.variants || raw.kinds, base.image);
+
+const images = normalizeProductImages(raw.images || raw.gallery, base.image, variants);
+
+return {
+
+...base,
+
+image: base.image || images[0] || '',
+
+variants,
+
+images
+
+};
+
+};
+
+
+function getSelectedVariantForProduct(product) {
+
+if (!product || !Array.isArray(product.variants) || product.variants.length === 0) return null;
+
+const chosenName = state.selectedVariants?.[product.id];
+
+const found = product.variants.find((v) => v.name === chosenName);
+
+return found || product.variants[0];
+
+}
+
+
+function getActiveImageForProduct(product, variantName = '') {
+
+if (!product) return '';
+
+const variants = Array.isArray(product.variants) ? product.variants : [];
+
+const targetName = variantName || getSelectedVariantForProduct(product)?.name || '';
+
+const matchedVariant = variants.find((v) => v.name === targetName);
+
+if (matchedVariant && String(matchedVariant.image || '').trim()) {
+
+return String(matchedVariant.image).trim();
+
+}
+
+if (Array.isArray(product.images) && product.images.length > 0 && !variantName) {
+
+return product.images[0];
+
+}
+
+return product.image || product.images?.[0] || '';
+
+}
+
+
+function selectProductVariant(productId, variantName, event) {
+
+if (event) event.stopPropagation();
+
+const prod = window.PRODUCTS.find((p) => p.id === productId);
+
+if (!prod) return;
+
+state.selectedVariants[productId] = variantName;
+
+if (state.view === 'detail' && state.activeProductId === productId) {
+
+renderProductDetailScreen(productId);
+
+} else {
+
+renderProductsGrid();
+
+}
+
+}
+
+window.selectProductVariant = selectProductVariant;
+
+
+const _origAddToCart = window.addToCart;
+
+window.addToCart = function enhancedAddToCart(productId, sizeLabel, variantName = '') {
+
+const prod = window.PRODUCTS.find((p) => p.id === productId);
+
+if (!prod) return;
+
+const activeVariant = variantName || getSelectedVariantForProduct(prod)?.name || '';
+
+const activeImg = getActiveImageForProduct(prod, activeVariant);
+
+
+_origAddToCart(productId, sizeLabel);
+
+
+const size = sizeLabel || state.selectedSizes[productId] || prod.sizes?.[0]?.label || '';
+
+const cartItem = state.cart.find((item) => item.id === productId && item.size === size);
+
+if (cartItem) {
+
+cartItem.variant = activeVariant;
+
+if (activeImg) cartItem.image = activeImg;
+
+renderCartUI();
+
+persistUserWorkspace();
+
+}
+
+};
+
+
+async function handleVariantImageFileChange(event) {
+
+const file = event.target?.files?.[0];
+
+if (!file) return;
+
+try {
+
+draftVariantImageDataUrl = await compressImageFile(file);
+
+const urlInp = document.getElementById('newVariantImageUrlInput');
+
+if (urlInp) urlInp.value = '';
+
+setVariantDraftPreview(draftVariantImageDataUrl);
+
+} catch (err) {
+
+console.warn(err);
+
+showToast('Nie udało się odczytać zdjęcia rodzaju');
+
+}
+
+}
+
+window.handleVariantImageFileChange = handleVariantImageFileChange;
+
+
+function setVariantDraftPreview(src) {
+
+const box = document.getElementById('adminVariantDraftPreview');
+
+const img = document.getElementById('adminVariantDraftImg');
+
+if (!box || !img) return;
+
+if (src) {
+
+img.src = src;
+
+box.classList.remove('hidden');
+
+box.classList.add('flex');
+
+} else {
+
+img.src = '';
+
+box.classList.add('hidden');
+
+box.classList.remove('flex');
+
+}
+
+}
+
+
+function addDraftProductVariant() {
+
+const nameInp = document.getElementById('newVariantNameInput');
+
+const urlInp = document.getElementById('newVariantImageUrlInput');
+
+const fileInp = document.getElementById('newVariantImageFileInput');
+
+const name = (nameInp?.value || '').trim();
+
+const image = draftVariantImageDataUrl || (urlInp?.value || '').trim();
+
+
+if (!name) {
+
+showToast('Wpisz nazwę rodzaju (np. Czarny, Biały)');
+
+return;
+
+}
+
+
+const existingIdx = draftProductVariants.findIndex((v) => v.name.toLowerCase() === name.toLowerCase());
+
+const entry = {
+
+id: existingIdx >= 0 ? draftProductVariants[existingIdx].id : `var-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+
+name,
+
+image
+
+};
+
+
+if (existingIdx >= 0) draftProductVariants[existingIdx] = entry;
+
+else draftProductVariants.push(entry);
+
+
+if (image && !draftExtraImages.includes(image)) {
+
+draftExtraImages.push(image);
+
+}
+
+
+if (nameInp) nameInp.value = '';
+
+if (urlInp) urlInp.value = '';
+
+if (fileInp) fileInp.value = '';
+
+draftVariantImageDataUrl = '';
+
+setVariantDraftPreview('');
+
+renderDraftProductVariants();
+
+renderDraftGalleryImages();
+
+}
+
+window.addDraftProductVariant = addDraftProductVariant;
+
+
+function removeDraftProductVariant(idx) {
+
+draftProductVariants.splice(idx, 1);
+
+renderDraftProductVariants();
+
+}
+
+window.removeDraftProductVariant = removeDraftProductVariant;
+
+
+function renderDraftProductVariants() {
+
+const box = document.getElementById('adminDraftVariantsList');
+
+if (!box) return;
+
+if (draftProductVariants.length === 0) {
+
+box.innerHTML = `<div class="text-xs text-zinc-400">Brak dodanych rodzajów (np. kolorów).</div>`;
+
+return;
+
+}
+
+box.innerHTML = draftProductVariants
+
+.map(
+
+(v, idx) => `
+
+<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-white border border-zinc-200 text-xs">
+
+<div class="flex items-center gap-2.5 min-w-0">
+
+${v.image ? `<img src="${escapeXml(v.image)}" alt="${escapeXml(v.name)}" class="w-9 h-9 rounded-lg object-cover bg-zinc-100 shrink-0" />` : `<div class="w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center text-[10px] font-bold text-zinc-400 shrink-0">BRAK</div>`}
+
+<div class="min-w-0">
+
+<div class="font-extrabold text-zinc-900 truncate">Rodzaj: ${escapeXml(v.name)}</div>
+
+<div class="text-[11px] text-zinc-500">${v.image ? 'Ma przypisane własne zdjęcie' : 'Użyje zdjęcia głównego'}</div>
+
+</div>
+
+</div>
+
+<button type="button" onclick="removeDraftProductVariant(${idx})" class="text-rose-600 font-bold hover:underline shrink-0">Usuń</button>
+
+</div>
+
+`
+
+)
+
+.join('');
+
+}
+
+
+async function handleExtraImagesFilesChange(event) {
+
+const files = Array.from(event.target?.files || []);
+
+if (files.length === 0) return;
+
+for (const file of files) {
+
+try {
+
+const compressed = await compressImageFile(file);
+
+if (compressed && !draftExtraImages.includes(compressed)) {
+
+draftExtraImages.push(compressed);
+
+}
+
+} catch (err) {
+
+console.warn(err);
+
+}
+
+}
+
+event.target.value = '';
+
+renderDraftGalleryImages();
+
+}
+
+window.handleExtraImagesFilesChange = handleExtraImagesFilesChange;
+
+
+function addExtraImageUrlToDraft() {
+
+const inp = document.getElementById('adminExtraImageUrlInput');
+
+const url = (inp?.value || '').trim();
+
+if (!url) return;
+
+if (!draftExtraImages.includes(url)) {
+
+draftExtraImages.push(url);
+
+}
+
+if (inp) inp.value = '';
+
+renderDraftGalleryImages();
+
+}
+
+window.addExtraImageUrlToDraft = addExtraImageUrlToDraft;
+
+
+function removeDraftGalleryImage(idx) {
+
+draftExtraImages.splice(idx, 1);
+
+renderDraftGalleryImages();
+
+}
+
+window.removeDraftGalleryImage = removeDraftGalleryImage;
+
+
+function renderDraftGalleryImages() {
+
+const box = document.getElementById('adminDraftGalleryList');
+
+if (!box) return;
+
+if (draftExtraImages.length === 0) {
+
+box.innerHTML = `<div class="text-xs text-zinc-400">Brak dodatkowych zdjęć w galerii.</div>`;
+
+return;
+
+}
+
+box.innerHTML = draftExtraImages
+
+.map(
+
+(src, idx) => `
+
+<div class="relative group w-16 h-16 rounded-xl overflow-hidden border border-zinc-200 bg-white">
+
+<img src="${escapeXml(src)}" alt="Zdjęcie ${idx + 1}" onerror="handleImageFallback(this)" class="w-full h-full object-cover" />
+
+<button
+
+type="button"
+
+onclick="removeDraftGalleryImage(${idx})"
+
+title="Usuń zdjęcie"
+
+class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/75 text-white text-[11px] font-bold flex items-center justify-center"
+
+>&times;</button>
+
+</div>
+
+`
+
+)
+
+.join('');
+
+}
+
+
+const _origStartEditProduct = window.startEditProduct;
+
+window.startEditProduct = function enhancedStartEditProduct(productId) {
+
+_origStartEditProduct(productId);
+
+const prod = window.PRODUCTS.find((p) => p.id === productId);
+
+if (!prod) return;
+
+draftProductVariants = normalizeProductVariants(prod.variants, prod.image).map((v) => ({ ...v }));
+
+draftExtraImages = normalizeProductImages(prod.images, prod.image, draftProductVariants);
+
+renderDraftProductVariants();
+
+renderDraftGalleryImages();
+
+};
+
+
+const _origCancelEditProduct = window.cancelEditProduct;
+
+window.cancelEditProduct = function enhancedCancelEditProduct() {
+
+draftProductVariants = [];
+
+draftExtraImages = [];
+
+draftVariantImageDataUrl = '';
+
+setVariantDraftPreview('');
+
+renderDraftProductVariants();
+
+renderDraftGalleryImages();
+
+_origCancelEditProduct();
+
+};
+
+
+const _origHandleAdminSaveProduct = window.handleAdminSaveProduct;
+
+window.handleAdminSaveProduct = async function enhancedHandleAdminSaveProduct(event) {
+
+event.preventDefault();
+
+const name = (document.getElementById('adminProdName')?.value || '').trim();
+
+const category = slugifyText(document.getElementById('adminProdCategory')?.value || '') || '';
+
+const subcategory = slugifyText(document.getElementById('adminProdSubcategory')?.value || '') || '';
+
+const description = (document.getElementById('adminProdDesc')?.value || '').trim();
+
+const urlVal = (document.getElementById('adminProdImageUrl')?.value || '').trim();
+
+const primaryImage =
+
+adminUploadedImageDataUrl ||
+
+urlVal ||
+
+draftProductVariants.find((v) => v.image)?.image ||
+
+draftExtraImages[0] ||
+
+'';
+
+const basePrice = Math.max(1, Math.round(Number(document.getElementById('adminBasePrice')?.value || 0)));
+
+const discountType = document.getElementById('adminDiscountType')?.value || 'none';
+
+const discountValue = Math.max(0, Number(document.getElementById('adminDiscountValue')?.value || 0));
+
+
+if (!name) { showToast('Podaj nazwę towaru'); return; }
+
+if (!category) { showToast('Najpierw utwórz kategorię w zakładce Kategorie'); return; }
+
+if (!primaryImage) { showToast('Dodaj zdjęcie główne lub zdjęcie przypisane do rodzaju'); return; }
+
+
+const sizes = draftAdminSizes.map((s) => ({ label: s.label, qty: Math.max(0, Math.floor(Number(s.qty) || 0)) }));
+
+const variants = draftProductVariants.map((v) => ({
+
+id: v.id,
+
+name: v.name,
+
+image: v.image || primaryImage
+
+}));
+
+const images = normalizeProductImages(draftExtraImages, primaryImage, variants);
+
+const now = Date.now();
+
+const { finalPrice } = computeProductPriceDetails({ basePrice, discountType, discountValue });
+
+
+try {
+
+if (editingProductId) {
+
+const existing = window.PRODUCTS.find((p) => p.id === editingProductId);
+
+const history = Array.isArray(existing?.priceHistory) ? [...existing.priceHistory] : [];
+
+history.push({ price: finalPrice, recordedAt: now });
+
+await window.angelFirebaseStore.saveProduct({
+
+...(existing || {}),
+
+id: editingProductId,
+
+name,
+
+category,
+
+subcategory,
+
+description,
+
+image: primaryImage,
+
+images,
+
+variants,
+
+basePrice,
+
+discountType,
+
+discountValue,
+
+priceHistory: history,
+
+sizes
+
+});
+
+cancelEditProduct();
+
+showToast('Zaktualizowano towar');
+
+return;
+
+}
+
+
+const id = `prod-${now}-${Math.floor(Math.random() * 1000)}`;
+
+await window.angelFirebaseStore.saveProduct({
+
+id,
+
+name,
+
+category,
+
+subcategory,
+
+description,
+
+image: primaryImage,
+
+images,
+
+variants,
+
+basePrice,
+
+discountType,
+
+discountValue,
+
+priceHistory: [{ price: finalPrice, recordedAt: now }],
+
+sizes,
+
+createdAt: now
+
+});
+
+cancelEditProduct();
+
+showToast('Zapisano towar w sklepie');
+
+} catch (err) {
+
+console.error(err);
+
+showToast('Błąd zapisu towaru');
+
+}
+
+};
+
+
+// Aktualizacja karty produktu i szczegółów produktu o wybór rodzaju + zdjęcia
+
+const _origRenderProductDetailScreen = window.renderProductDetailScreen;
+
+window.renderProductDetailScreen = function enhancedRenderProductDetailScreen(productId) {
+
+_origRenderProductDetailScreen(productId);
+
+const prod = window.PRODUCTS.find((p) => p.id === productId);
+
+const container = document.getElementById('productDetailContainer');
+
+if (!prod || !container) return;
+
+
+const variants = normalizeProductVariants(prod.variants, prod.image);
+
+const gallery = normalizeProductImages(prod.images, prod.image, variants);
+
+const activeVariant = getSelectedVariantForProduct({ ...prod, variants });
+
+const activeImg = getActiveImageForProduct({ ...prod, variants, images: gallery }, activeVariant?.name || '');
+
+
+const imgEl = container.querySelector('img[alt]');
+
+if (imgEl && activeImg) {
+
+imgEl.dataset.fallbackDone = '';
+
+imgEl.src = activeImg;
+
+}
+
+
+const rightCol = container.children[1]?.children[0];
+
+if (rightCol) {
+
+const existingVarBox = rightCol.querySelector('[data-variants-block]');
+
+if (existingVarBox) existingVarBox.remove();
+
+
+if (variants.length > 0) {
+
+const varBlock = document.createElement('div');
+
+varBlock.setAttribute('data-variants-block', '1');
+
+varBlock.className = 'space-y-2';
+
+varBlock.innerHTML = `
+
+<div class="text-xs font-bold uppercase tracking-wider text-zinc-700">
+
+Rodzaj: <span class="text-rose-600">${escapeXml(activeVariant?.name || '')}</span>
+
+</div>
+
+<div class="flex flex-wrap gap-2">
+
+${variants
+
+.map((v) => {
+
+const selected = activeVariant?.name === v.name;
+
+return `
+
+<button
+
+type="button"
+
+onclick="selectProductVariant('${escapeXml(prod.id)}', '${escapeXml(v.name)}')"
+
+class="px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all ${
+
+selected
+
+? 'bg-rose-600 text-white border-rose-600'
+
+: 'bg-white text-zinc-800 border-zinc-200 hover:border-zinc-400'
+
+}"
+
+>
+
+${escapeXml(v.name)}
+
+</button>
+
+`;
+
+})
+
+.join('')}
+
+</div>
+
+`;
+
+rightCol.appendChild(varBlock);
+
+}
+
+
+const existingGalBox = rightCol.querySelector('[data-gallery-block]');
+
+if (existingGalBox) existingGalBox.remove();
+
+
+if (gallery.length > 1) {
+
+const galBlock = document.createElement('div');
+
+galBlock.setAttribute('data-gallery-block', '1');
+
+galBlock.className = 'space-y-2 pt-1';
+
+galBlock.innerHTML = `
+
+<div class="text-xs font-bold uppercase tracking-wider text-zinc-600">Zdjęcia produktu (${gallery.length})</div>
+
+<div class="flex flex-wrap gap-2">
+
+${gallery
+
+.map((src, idx) => {
+
+const matchedVar = variants.find((v) => v.image === src);
+
+const isCurrent = src === activeImg;
+
+return `
+
+<button
+
+type="button"
+
+onclick="selectDetailGalleryImage('${escapeXml(prod.id)}', ${idx})"
+
+title="${escapeXml(matchedVar ? `${prod.name} — ${matchedVar.name}` : `Zdjęcie ${idx + 1}`)}"
+
+class="w-16 h-16 rounded-xl overflow-hidden border-2 transition-all ${
+
+isCurrent ? 'border-rose-600 ring-2 ring-rose-200' : 'border-zinc-200 hover:border-zinc-400'
+
+}"
+
+>
+
+<img src="${escapeXml(src)}" alt="${escapeXml(matchedVar ? matchedVar.name : `Zdjęcie ${idx + 1}`)}" onerror="handleImageFallback(this)" class="w-full h-full object-cover" />
+
+</button>
+
+`;
+
+})
+
+.join('')}
+
+</div>
+
+`;
+
+rightCol.appendChild(galBlock);
+
+}
+
+}
+
+};
+
+
+function selectDetailGalleryImage(productId, imgIndex) {
+
+const prod = window.PRODUCTS.find((p) => p.id === productId);
+
+if (!prod) return;
+
+const variants = normalizeProductVariants(prod.variants, prod.image);
+
+const gallery = normalizeProductImages(prod.images, prod.image, variants);
+
+const chosenSrc = gallery[imgIndex];
+
+if (!chosenSrc) return;
+
+
+const matchedVar = variants.find((v) => v.image === chosenSrc);
+
+if (matchedVar) {
+
+state.selectedVariants[productId] = matchedVar.name;
+
+}
+
+renderProductDetailScreen(productId);
+
+const container = document.getElementById('productDetailContainer');
+
+const imgEl = container?.querySelector('img[alt]');
+
+if (imgEl) {
+
+imgEl.dataset.fallbackDone = '';
+
+imgEl.src = chosenSrc;
+
+}
+
+}
+
+window.selectDetailGalleryImage = selectDetailGalleryImage;
+
+
+document.addEventListener('DOMContentLoaded', () => {
+
+renderDraftProductVariants();
+
+renderDraftGalleryImages();
+
+});
     window.onAngelFirestoreError = function (colName, err) {
       showToast(`Błąd Firestore (${colName}): ${err?.message || err?.code || 'odczyt'}`);
     };
