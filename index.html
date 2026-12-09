@@ -6613,6 +6613,13 @@ state.ordersFilters = state.ordersFilters || {
       }
       await window.handleAuthStateChange?.(user || null);
     });
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('button').forEach((btn) => {
+    if (btn.textContent.replace(/\s+/g, ' ').includes('Wróć do sklepu')) {
+      btn.setAttribute('onclick', "window.location.href='https://optivum-dev.github.io/angelkicks/'");
+    }
+  });
+});
   </script>
 </body>
 </html>
