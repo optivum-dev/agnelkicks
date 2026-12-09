@@ -1102,6 +1102,43 @@
           </button>
         </div>
       </div>
+<!-- Filtry i wyszukiwarka dla #statusy-zamówień -->
+      <div class="mb-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8" />
+            <path stroke-linecap="round" d="m21 21-4.35-4.35" />
+          </svg>
+          <input
+            id="ordersScreenSearchInput"
+            type="search"
+            placeholder="Szukaj po numerze (#AK-...), kliencie, produkcie lub dostawie..."
+            oninput="handleOrdersFilterChange('orders', 'search', this.value)"
+            class="w-full pl-9 pr-3 py-2.5 text-sm bg-white rounded-xl border border-zinc-200 focus:border-zinc-900 focus:outline-none"
+          />
+        </div>
+
+        <select
+          id="ordersScreenStatusFilter"
+          onchange="handleOrdersFilterChange('orders', 'status', this.value)"
+          class="px-3.5 py-2.5 rounded-xl bg-white border border-zinc-200 text-xs sm:text-sm font-bold text-zinc-800 focus:border-zinc-900 focus:outline-none cursor-pointer"
+        >
+          <option value="all">Wszystkie statusy</option>
+          <option value="Zamówiono">Zamówiono</option>
+          <option value="W przygotowaniu">W przygotowaniu</option>
+          <option value="Wysłane">Wysłane</option>
+          <option value="Dostarczone">Dostarczone</option>
+          <option value="Anulowane">Anulowane</option>
+        </select>
+
+        <button
+          type="button"
+          onclick="resetOrdersFilters('orders')"
+          class="px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-xs font-bold text-zinc-700 transition-colors shrink-0"
+        >
+          Wyczyść
+        </button>
+      </div>
 
       <div id="ordersHistoryList" class="space-y-4"></div>
     </section>
@@ -1141,6 +1178,43 @@
       <div id="clientOrdersGuardNotice" class="hidden rounded-3xl bg-rose-50 border border-rose-200 p-6 sm:p-8 space-y-3">
         <div class="text-base font-extrabold text-rose-900">Dostęp tylko dla administratora</div>
         <p class="text-sm text-rose-800">Zaloguj się na zweryfikowane konto administratora, aby zarządzać statusami zamówień klientów.</p>
+      </div>
+<!-- Filtry i wyszukiwarka dla #statusy-zamówień-klientów -->
+      <div id="clientOrdersFiltersBar" class="mb-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8" />
+            <path stroke-linecap="round" d="m21 21-4.35-4.35" />
+          </svg>
+          <input
+            id="clientOrdersSearchInput"
+            type="search"
+            placeholder="Szukaj po numerze (#AK-...), imieniu, e-mailu, produkcie lub dostawie..."
+            oninput="handleOrdersFilterChange('clientOrders', 'search', this.value)"
+            class="w-full pl-9 pr-3 py-2.5 text-sm bg-white rounded-xl border border-zinc-200 focus:border-zinc-900 focus:outline-none"
+          />
+        </div>
+
+        <select
+          id="clientOrdersStatusFilter"
+          onchange="handleOrdersFilterChange('clientOrders', 'status', this.value)"
+          class="px-3.5 py-2.5 rounded-xl bg-white border border-zinc-200 text-xs sm:text-sm font-bold text-zinc-800 focus:border-zinc-900 focus:outline-none cursor-pointer"
+        >
+          <option value="all">Wszystkie statusy</option>
+          <option value="Zamówiono">Zamówiono</option>
+          <option value="W przygotowaniu">W przygotowaniu</option>
+          <option value="Wysłane">Wysłane</option>
+          <option value="Dostarczone">Dostarczone</option>
+          <option value="Anulowane">Anulowane</option>
+        </select>
+
+        <button
+          type="button"
+          onclick="resetOrdersFilters('clientOrders')"
+          class="px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-xs font-bold text-zinc-700 transition-colors shrink-0"
+        >
+          Wyczyść
+        </button>
       </div>
 
       <div id="clientOrdersAuthorizedContent" class="hidden space-y-4"></div>
@@ -5873,6 +5947,244 @@ const _origRenderCartUIForVariants = window.renderCartUI;
   if (typeof renderCartUI === 'function') {
     renderCartUI();
   }
+state.ordersFilters = state.ordersFilters || {
+    orders: { search: '', status: 'all' },
+    clientOrders: { search: '', status: 'all' }
+  };
+
+  function filterOrdersCollection(ordersList, filterCfg = {}) {
+    const list = Array.isArray(ordersList) ? ordersList : [];
+    const statusFilter = String(filterCfg.status || 'all').trim();
+    const query = String(filterCfg.search || '').trim().toLowerCase();
+
+    return list.filter((ord) => {
+      if (!ord) return false;
+      const ordStatus = String(ord.status || 'Zamówiono').trim();
+      if (statusFilter !== 'all' && ordStatus.toLowerCase() !== statusFilter.toLowerCase()) {
+        return false;
+      }
+      if (!query) return true;
+
+      const itemsText = Array.isArray(ord.items)
+        ? ord.items
+            .map((it) => `${it?.name || ''} ${it?.size || ''} ${it?.variant || ''}`)
+            .join(' ')
+        : '';
+
+      const haystack = [
+        ord.id || '',
+        ord.date || '',
+        ord.customerName || '',
+        ord.customerEmail || '',
+        ord.delivery || '',
+        ordStatus,
+        itemsText
+      ]
+        .join(' ')
+        .toLowerCase();
+
+      return haystack.includes(query);
+    });
+  }
+
+  function handleOrdersFilterChange(screenKey, field, value) {
+    if (!state.ordersFilters[screenKey]) {
+      state.ordersFilters[screenKey] = { search: '', status: 'all' };
+    }
+    state.ordersFilters[screenKey][field] = value;
+
+    if (screenKey === 'orders') {
+      renderOrdersScreen();
+    } else if (screenKey === 'clientOrders') {
+      renderClientOrdersStatusScreen();
+    }
+  }
+  window.handleOrdersFilterChange = handleOrdersFilterChange;
+
+  function resetOrdersFilters(screenKey) {
+    state.ordersFilters[screenKey] = { search: '', status: 'all' };
+
+    if (screenKey === 'orders') {
+      const sInp = document.getElementById('ordersScreenSearchInput');
+      const stSel = document.getElementById('ordersScreenStatusFilter');
+      if (sInp) sInp.value = '';
+      if (stSel) stSel.value = 'all';
+      renderOrdersScreen();
+    } else if (screenKey === 'clientOrders') {
+      const sInp = document.getElementById('clientOrdersSearchInput');
+      const stSel = document.getElementById('clientOrdersStatusFilter');
+      if (sInp) sInp.value = '';
+      if (stSel) stSel.value = 'all';
+      renderClientOrdersStatusScreen();
+    }
+  }
+  window.resetOrdersFilters = resetOrdersFilters;
+
+  const _origRenderOrdersScreenFiltered = window.renderOrdersScreen;
+  window.renderOrdersScreen = function enhancedRenderOrdersScreenFiltered() {
+    const listEl = document.getElementById('ordersHistoryList');
+    const titleEl = document.getElementById('clientOrdersScreenTitle');
+    const subEl = document.getElementById('clientOrdersScreenSubtitle');
+    const adminPanelBtn = document.getElementById('ordersScreenAdminPanelBtn');
+    const clientStatusesBtn = document.getElementById('ordersScreenClientStatusesBtn');
+    if (!listEl) return;
+
+    const isAdmin = isCurrentUserAdmin();
+    adminPanelBtn?.classList.toggle('hidden', !isAdmin);
+    clientStatusesBtn?.classList.toggle('hidden', !isAdmin);
+
+    if (titleEl) {
+      titleEl.textContent = isAdmin ? 'Złożone zamówienia' : 'Statusy zamówień';
+    }
+    if (subEl) {
+      subEl.textContent = isAdmin
+        ? 'Pełnoekranowy podgląd złożonych zamówień w sklepie.'
+        : 'Podgląd statusów złożonych zamówień. Zamówienia oznaczone jako Anulowane znikają po 24 godzinach.';
+    }
+
+    const cfg = state.ordersFilters?.orders || { search: '', status: 'all' };
+    const sInp = document.getElementById('ordersScreenSearchInput');
+    const stSel = document.getElementById('ordersScreenStatusFilter');
+    if (sInp && document.activeElement !== sInp && sInp.value !== cfg.search) {
+      sInp.value = cfg.search || '';
+    }
+    if (stSel && stSel.value !== cfg.status) {
+      stSel.value = cfg.status || 'all';
+    }
+
+    const baseOrders = isAdmin ? state.orders : getOrdersForClientView();
+    const visibleOrders = filterOrdersCollection(baseOrders, cfg);
+
+    if (visibleOrders.length === 0) {
+      const hasActiveFilter = Boolean((cfg.search || '').trim()) || (cfg.status && cfg.status !== 'all');
+      listEl.innerHTML = `
+        <div class="bg-white rounded-3xl border border-zinc-200 p-10 text-center space-y-3">
+          <div class="text-sm text-zinc-500">
+            ${hasActiveFilter ? 'Brak zamówień pasujących do wybranego filtra lub wyszukiwania.' : 'Brak aktywnych zamówień do wyświetlenia.'}
+          </div>
+          ${
+            hasActiveFilter
+              ? `<button type="button" onclick="resetOrdersFilters('orders')" class="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-xs font-bold text-zinc-800">Resetuj filtry</button>`
+              : ''
+          }
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = visibleOrders
+      .map((ord) => {
+        const isCancelled = ord.status === 'Anulowane';
+        const badgeCls = isCancelled
+          ? 'bg-rose-100 text-rose-800'
+          : 'bg-emerald-100 text-emerald-800';
+        return `
+          <div class="bg-white rounded-3xl border border-zinc-200 p-5 sm:p-6 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-zinc-100">
+              <div>
+                <div class="font-black text-base text-zinc-900">${escapeXml(ord.id)}</div>
+                <div class="text-xs text-zinc-500">
+                  ${escapeXml(ord.date || '')}
+                  ${isAdmin && ord.customerName ? ` &bull; ${escapeXml(ord.customerName)} ${ord.customerEmail ? `(${escapeXml(ord.customerEmail)})` : ''}` : ''}
+                </div>
+              </div>
+              <span class="px-3 py-1 rounded-full ${badgeCls} text-xs font-extrabold w-fit">${escapeXml(ord.status || 'Zamówiono')}</span>
+            </div>
+            <div class="text-xs text-zinc-700 font-medium">${escapeXml(ord.delivery || '')}</div>
+            <div class="border-t border-zinc-100 pt-2.5 space-y-1.5">
+              ${(ord.items || [])
+                .map((it) => {
+                  const varTxt = it?.variant ? ` • Rodzaj: ${it.variant}` : '';
+                  return `<div class="flex justify-between text-xs sm:text-sm text-zinc-800"><span>${escapeXml(it.name)} (${escapeXml(it.size)}${escapeXml(varTxt)}) &times; ${it.qty}</span><span class="font-bold">${formatPLN((Number(it.price) || 0) * (Number(it.qty) || 0))}</span></div>`;
+                })
+                .join('')}
+            </div>
+            <div class="flex justify-between text-sm sm:text-base font-black text-zinc-900 pt-2 border-t border-zinc-200"><span>Razem</span><span>${formatPLN(ord.totals?.total || 0)}</span></div>
+          </div>
+        `;
+      })
+      .join('');
+  };
+
+  const _origRenderClientOrdersStatusScreenFiltered = window.renderClientOrdersStatusScreen;
+  window.renderClientOrdersStatusScreen = function enhancedRenderClientOrdersStatusScreenFiltered() {
+    const guard = document.getElementById('clientOrdersGuardNotice');
+    const content = document.getElementById('clientOrdersAuthorizedContent');
+    const filtersBar = document.getElementById('clientOrdersFiltersBar');
+    if (!guard || !content) return;
+
+    if (!isCurrentUserAdmin()) {
+      guard.classList.remove('hidden');
+      content.classList.add('hidden');
+      filtersBar?.classList.add('hidden');
+      return;
+    }
+
+    guard.classList.add('hidden');
+    content.classList.remove('hidden');
+    filtersBar?.classList.remove('hidden');
+
+    const cfg = state.ordersFilters?.clientOrders || { search: '', status: 'all' };
+    const sInp = document.getElementById('clientOrdersSearchInput');
+    const stSel = document.getElementById('clientOrdersStatusFilter');
+    if (sInp && document.activeElement !== sInp && sInp.value !== cfg.search) {
+      sInp.value = cfg.search || '';
+    }
+    if (stSel && stSel.value !== cfg.status) {
+      stSel.value = cfg.status || 'all';
+    }
+
+    const filteredOrders = filterOrdersCollection(state.orders, cfg);
+
+    if (filteredOrders.length === 0) {
+      const hasActiveFilter = Boolean((cfg.search || '').trim()) || (cfg.status && cfg.status !== 'all');
+      content.innerHTML = `
+        <div class="bg-white rounded-3xl border border-zinc-200 p-8 text-center space-y-3">
+          <div class="text-sm text-zinc-500">
+            ${hasActiveFilter ? 'Brak zamówień klientów pasujących do filtra lub wyszukiwania.' : 'Brak zamówień klientów.'}
+          </div>
+          ${
+            hasActiveFilter
+              ? `<button type="button" onclick="resetOrdersFilters('clientOrders')" class="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-xs font-bold text-zinc-800">Resetuj filtry</button>`
+              : ''
+          }
+        </div>
+      `;
+      return;
+    }
+
+    content.innerHTML = filteredOrders
+      .map(
+        (ord) => `
+        <div class="bg-white rounded-3xl border border-zinc-200 p-5 sm:p-6 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100">
+            <div>
+              <div class="font-black text-base text-zinc-900">${escapeXml(ord.id)}</div>
+              <div class="text-xs text-zinc-500">${escapeXml(ord.customerName || 'Klient')} ${ord.customerEmail ? `(${escapeXml(ord.customerEmail)})` : ''} &bull; ${escapeXml(ord.date || '')}</div>
+              <div class="text-xs text-zinc-700 font-medium mt-0.5">${escapeXml(ord.delivery || '')}</div>
+              ${ord.status === 'Anulowane' ? '<div class="text-[11px] text-rose-600 font-semibold mt-0.5">U klienta zniknie automatycznie po 24h od anulowania.</div>' : ''}
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-bold text-zinc-600">Status:</label>
+              <select onchange="updateOrderStatusByAdmin('${escapeXml(ord.id)}', this.value)" class="px-3 py-2 rounded-xl border border-zinc-200 bg-zinc-50 text-xs font-extrabold text-zinc-900 focus:border-zinc-900 focus:outline-none">
+                ${ORDER_STATUSES.map((st) => `<option value="${escapeXml(st)}" ${ord.status === st ? 'selected' : ''}>${escapeXml(st)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="space-y-1">
+            ${(ord.items || [])
+              .map((it) => {
+                const varTxt = it?.variant ? ` • Rodzaj: ${it.variant}` : '';
+                return `<div class="flex justify-between text-xs text-zinc-800"><span>${escapeXml(it.name)} (${escapeXml(it.size)}${escapeXml(varTxt)}) &times; ${it.qty}</span><span class="font-bold">${formatPLN((Number(it.price) || 0) * (Number(it.qty) || 0))}</span></div>`;
+              })
+              .join('')}
+          </div>
+          <div class="flex justify-between text-sm font-black text-zinc-900 pt-2 border-t border-zinc-100"><span>Wartość zamówienia</span><span>${formatPLN(ord.totals?.total || 0)}</span></div>
+        </div>
+      `
+      )
+      .join('');
+  };
     window.onAngelFirestoreError = function (colName, err) {
       showToast(`Błąd Firestore (${colName}): ${err?.message || err?.code || 'odczyt'}`);
     };
