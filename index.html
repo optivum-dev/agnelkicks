@@ -6522,8 +6522,104 @@ state.ordersFilters = state.ordersFilters || {
       _origHandleInitialHashRouting();
     };
   })();
+(() => {
+      async function restoreOrderStockToCatalog(order) {
+        if (!order || !Array.isArray(order.items) || order.items.length === 0) return false;
+        if (!window.angelFirebaseStore?.saveProduct) return false;
 
-    function handleInitialHashRouting() {
+        let changedAny = false;
+
+        for (const item of order.items) {
+          const qtyToRestore = Math.max(0, Math.floor(Number(item?.qty) || 0));
+          if (qtyToRestore <= 0) continue;
+
+          const prod = (window.PRODUCTS || []).find(
+            (p) => p.id === item.id || (item.name && p.name === item.name)
+          );
+          if (!prod) continue;
+
+          const currentSizes = Array.isArray(prod.sizes) ? prod.sizes.map((s) => ({ ...s })) : [];
+          const targetSizeLabel = String(item.size || '').trim();
+
+          if (targetSizeLabel) {
+            const sizeIdx = currentSizes.findIndex(
+              (s) => String(s.label || '').trim().toLowerCase() === targetSizeLabel.toLowerCase()
+            );
+            if (sizeIdx >= 0) {
+              currentSizes[sizeIdx].qty =
+                Math.max(0, Math.floor(Number(currentSizes[sizeIdx].qty) || 0)) + qtyToRestore;
+            } else {
+              currentSizes.push({ label: targetSizeLabel, qty: qtyToRestore });
+            }
+          } else if (currentSizes.length > 0) {
+            currentSizes[0].qty =
+              Math.max(0, Math.floor(Number(currentSizes[0].qty) || 0)) + qtyToRestore;
+          } else {
+            currentSizes.push({ label: 'UNI', qty: qtyToRestore });
+          }
+
+          const updatedProduct = { ...prod, sizes: currentSizes };
+          const prodIdx = (window.PRODUCTS || []).findIndex((p) => p.id === prod.id);
+          if (prodIdx >= 0) {
+            window.PRODUCTS[prodIdx] = updatedProduct;
+          }
+
+          await window.angelFirebaseStore.saveProduct(updatedProduct);
+          changedAny = true;
+        }
+
+        if (changedAny && typeof renderAllStoreUI === 'function') {
+          renderAllStoreUI();
+        }
+
+        return changedAny;
+      }
+
+      const _origUpdateOrderStatusWithStock = window.updateOrderStatusByAdmin;
+      window.updateOrderStatusByAdmin = async function enhancedUpdateOrderStatusWithStock(orderId, status) {
+        const ord = (state.orders || []).find((o) => o.id === orderId);
+        const prevStatus = String(ord?.status || '').trim();
+        const nextStatus = String(status || '').trim();
+        const isBecomingCancelled = nextStatus === 'Anulowane' && prevStatus !== 'Anulowane';
+        const alreadyRestored = Boolean(ord?.stockRestoredAt);
+
+        if (isBecomingCancelled && ord && !alreadyRestored) {
+          const restored = await restoreOrderStockToCatalog(ord);
+          const now = Date.now();
+          const cancelledAt = ord.cancelledAt ? ord.cancelledAt : now;
+          const updatedOrder = {
+            ...ord,
+            status: nextStatus,
+            cancelledAt,
+            stockRestoredAt: restored ? now : ord.stockRestoredAt || null,
+            updatedAt: now
+          };
+
+          try {
+            await window.angelFirebaseStore.saveOrder(updatedOrder);
+            showToast(
+              restored
+                ? `Anulowano ${orderId} — towar wrócił na stan`
+                : `Status ${orderId}: ${nextStatus}`
+            );
+            if (state.view === 'orderDetails' && typeof renderClientOrderDetailsScreen === 'function') {
+              renderClientOrderDetailsScreen(orderId);
+            }
+            return;
+          } catch (err) {
+            console.error(err);
+            showToast('Błąd zmiany statusu zamówienia');
+            return;
+          }
+        }
+
+        if (typeof _origUpdateOrderStatusWithStock === 'function') {
+          await _origUpdateOrderStatusWithStock(orderId, status);
+        }
+      };
+    })();
+
+function handleInitialHashRouting() {
       const rawHash = decodeURIComponent(window.location.hash || '').replace(/^#/, '').trim();
       if (!rawHash) return;
 
