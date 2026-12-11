@@ -1,50 +1,93 @@
-/* === MOTYWY SKLEPU (Angel Kicks) === */
+/* ==========================================================================
+   ANGEL KICKS — CENTRALNY SYSTEM MOTYWÓW (style.css)
+   Zarządza: classic, christmas, spring, summer, autumn
+   ========================================================================== */
+
 :root,
 html[data-store-theme="classic"] {
+  --ak-theme-name: "classic";
   --ak-bg: #F8F8FA;
+  --ak-surface: #FFFFFF;
+  --ak-surface-alt: #F4F4F5;
+  --ak-text: #18181B;
+  --ak-text-muted: #71717A;
+
   --ak-accent: #E11D48;
   --ak-accent-hover: #BE123C;
+  --ak-accent-active: #9F1239;
   --ak-accent-soft: #FFE4E6;
+  --ak-accent-contrast: #FFFFFF;
+
   --ak-secondary: #18181B;
+  --ak-secondary-hover: #27272A;
+  --ak-secondary-soft: #F4F4F5;
+  --ak-gold: #E11D48;
+
   --ak-header-bg: rgba(255, 255, 255, 0.94);
-  --ak-border: rgba(228, 228, 231, 0.85);
+  --ak-border: rgba(228, 228, 231, 0.88);
+  --ak-border-strong: rgba(212, 212, 216, 0.95);
+  --ak-ring: rgba(225, 29, 72, 0.24);
+
+  --ak-card-border: rgba(228, 228, 231, 0.9);
+  --ak-card-hover-border: rgba(225, 29, 72, 0.42);
+  --ak-card-shadow: 0 10px 26px -16px rgba(15, 23, 42, 0.12);
+  --ak-card-hover-shadow: 0 22px 38px -15px rgba(225, 29, 72, 0.16);
+  --ak-header-shadow: 0 6px 22px -12px rgba(10, 10, 12, 0.14);
+
+  --ak-body-bg-image:
+    radial-gradient(circle at 14% 8%, rgba(225, 29, 72, 0.065) 0%, transparent 40%),
+    radial-gradient(circle at 86% 12%, rgba(24, 24, 27, 0.055) 0%, transparent 42%);
+
   --ak-stripe: repeating-linear-gradient(
     90deg,
     #E11D48 0px 24px,
     #18181B 24px 48px
   );
+
+  --ak-flake-1: var(--ak-accent);
+  --ak-flake-2: var(--ak-secondary);
+  --ak-flake-3: var(--ak-accent-hover);
+  --ak-flake-opacity: 0.32;
+  --ak-flake-glow: rgba(255, 255, 255, 0.8);
 }
 
-html[data-store-theme="classic"] body {
-  background-color: var(--ak-bg) !important;
-  background-image:
-    radial-gradient(circle at 14% 8%, rgba(225, 29, 72, 0.06) 0%, transparent 40%),
-    radial-gradient(circle at 86% 12%, rgba(24, 24, 27, 0.05) 0%, transparent 42%);
-}
-
-html[data-store-theme="classic"] header.glass-nav {
-  box-shadow: 0 6px 20px -12px rgba(10, 10, 12, 0.14);
-}
-
-html[data-store-theme="classic"] .card-hover {
-  border-color: rgba(228, 228, 231, 0.9);
-}
-
-html[data-store-theme="classic"] .card-hover:hover {
-  border-color: rgba(225, 29, 72, 0.4);
-  box-shadow: 0 20px 35px -15px rgba(225, 29, 72, 0.14);
-}
-
-/* Świąteczny — głęboka czerwień, świerkowa zieleń, złote akcenty i zimowy szron */
+/* === ŚWIĄTECZNY === */
 html[data-store-theme="christmas"] {
+  --ak-theme-name: "christmas";
   --ak-bg: #FBF6F5;
+  --ak-surface: #FFFFFF;
+  --ak-surface-alt: #FEF2F2;
+  --ak-text: #1C1917;
+  --ak-text-muted: #57534E;
+
   --ak-accent: #C81E2B;
   --ak-accent-hover: #9F121D;
+  --ak-accent-active: #7F1D1D;
   --ak-accent-soft: #FEE2E2;
+  --ak-accent-contrast: #FFFFFF;
+
   --ak-secondary: #15803D;
+  --ak-secondary-hover: #166534;
+  --ak-secondary-soft: #DCFCE7;
   --ak-gold: #CA8A04;
+
   --ak-header-bg: rgba(255, 250, 249, 0.95);
-  --ak-border: rgba(220, 38, 38, 0.24);
+  --ak-border: rgba(202, 138, 4, 0.34);
+  --ak-border-strong: rgba(200, 30, 43, 0.36);
+  --ak-ring: rgba(200, 30, 43, 0.25);
+
+  --ak-card-border: rgba(220, 38, 38, 0.16);
+  --ak-card-hover-border: rgba(202, 138, 4, 0.62);
+  --ak-card-shadow: 0 12px 26px -15px rgba(200, 30, 43, 0.14);
+  --ak-card-hover-shadow: 0 22px 38px -15px rgba(21, 128, 61, 0.2), 0 0 0 1px rgba(202, 138, 4, 0.28);
+  --ak-header-shadow: 0 6px 24px -10px rgba(200, 30, 43, 0.18);
+
+  --ak-body-bg-image:
+    radial-gradient(circle at 12% 8%, rgba(200, 30, 43, 0.11) 0%, transparent 38%),
+    radial-gradient(circle at 88% 12%, rgba(21, 128, 61, 0.11) 0%, transparent 40%),
+    radial-gradient(circle at 50% 0%, rgba(202, 138, 4, 0.09) 0%, transparent 45%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(251, 246, 245, 0.92) 280px, transparent 100%);
+
   --ak-stripe: repeating-linear-gradient(
     90deg,
     #C81E2B 0px 18px,
@@ -52,156 +95,193 @@ html[data-store-theme="christmas"] {
     #15803D 24px 42px,
     #EAB308 42px 48px
   );
+
+  --ak-flake-1: #C81E2B;
+  --ak-flake-2: #15803D;
+  --ak-flake-3: #CA8A04;
+  --ak-flake-opacity: 0.48;
+  --ak-flake-glow: rgba(255, 255, 255, 0.92);
 }
 
-html[data-store-theme="christmas"] body {
-  background-color: var(--ak-bg) !important;
-  background-image:
-    radial-gradient(circle at 12% 8%, rgba(200, 30, 43, 0.11) 0%, transparent 38%),
-    radial-gradient(circle at 88% 12%, rgba(21, 128, 61, 0.11) 0%, transparent 40%),
-    radial-gradient(circle at 50% 0%, rgba(202, 138, 4, 0.08) 0%, transparent 45%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(251, 246, 245, 0.9) 280px, transparent 100%) !important;
-}
-
-html[data-store-theme="christmas"] header.glass-nav {
-  border-bottom-color: rgba(202, 138, 4, 0.35) !important;
-  box-shadow: 0 6px 24px -10px rgba(200, 30, 43, 0.18);
-}
-
-html[data-store-theme="christmas"] .card-hover {
-  border-color: rgba(220, 38, 38, 0.14);
-  box-shadow: 0 10px 25px -15px rgba(200, 30, 43, 0.14);
-}
-
-html[data-store-theme="christmas"] .card-hover:hover {
-  border-color: rgba(202, 138, 4, 0.55);
-  box-shadow: 0 22px 38px -15px rgba(21, 128, 61, 0.18), 0 0 0 1px rgba(202, 138, 4, 0.25);
-}
-
-/* Wiosenny — świeża szmaragdowa zieleń, mięta i pastelowy róż kwiatów */
+/* === WIOSENNY === */
 html[data-store-theme="spring"] {
+  --ak-theme-name: "spring";
   --ak-bg: #F4FAF7;
+  --ak-surface: #FFFFFF;
+  --ak-surface-alt: #ECFDF5;
+  --ak-text: #111827;
+  --ak-text-muted: #4B5563;
+
   --ak-accent: #059669;
   --ak-accent-hover: #047857;
+  --ak-accent-active: #065F46;
   --ak-accent-soft: #D1FAE5;
+  --ak-accent-contrast: #FFFFFF;
+
   --ak-secondary: #EC4899;
+  --ak-secondary-hover: #DB2777;
+  --ak-secondary-soft: #FCE7F3;
+  --ak-gold: #10B981;
+
   --ak-header-bg: rgba(250, 255, 252, 0.95);
-  --ak-border: rgba(110, 231, 183, 0.55);
+  --ak-border: rgba(110, 231, 183, 0.58);
+  --ak-border-strong: rgba(5, 150, 105, 0.34);
+  --ak-ring: rgba(5, 150, 105, 0.24);
+
+  --ak-card-border: rgba(16, 185, 129, 0.18);
+  --ak-card-hover-border: rgba(236, 72, 153, 0.48);
+  --ak-card-shadow: 0 12px 26px -15px rgba(5, 150, 105, 0.13);
+  --ak-card-hover-shadow: 0 22px 36px -15px rgba(5, 150, 105, 0.2), 0 0 0 1px rgba(236, 72, 153, 0.16);
+  --ak-header-shadow: 0 6px 22px -12px rgba(5, 150, 105, 0.18);
+
+  --ak-body-bg-image:
+    radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 85% 14%, rgba(244, 114, 182, 0.12) 0%, transparent 42%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, transparent 260px);
+
   --ak-stripe: repeating-linear-gradient(
     90deg,
     #059669 0px 20px,
     #F9A8D4 20px 36px,
     #A7F3D0 36px 48px
   );
+
+  --ak-flake-1: #059669;
+  --ak-flake-2: #EC4899;
+  --ak-flake-3: #10B981;
+  --ak-flake-opacity: 0.42;
+  --ak-flake-glow: rgba(255, 255, 255, 0.88);
 }
 
-html[data-store-theme="spring"] body {
-  background-color: var(--ak-bg) !important;
-  background-image:
-    radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.12) 0%, transparent 40%),
-    radial-gradient(circle at 85% 14%, rgba(244, 114, 182, 0.11) 0%, transparent 42%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, transparent 260px) !important;
-}
-
-html[data-store-theme="spring"] header.glass-nav {
-  box-shadow: 0 6px 22px -12px rgba(5, 150, 105, 0.18);
-}
-
-html[data-store-theme="spring"] .card-hover {
-  border-color: rgba(16, 185, 129, 0.16);
-}
-
-html[data-store-theme="spring"] .card-hover:hover {
-  border-color: rgba(236, 72, 153, 0.45);
-  box-shadow: 0 22px 36px -15px rgba(5, 150, 105, 0.18);
-}
-
-/* Letni — słoneczny bursztyn, ciepły piasek i turkusowy akcent */
+/* === LETNI === */
 html[data-store-theme="summer"] {
+  --ak-theme-name: "summer";
   --ak-bg: #FFF9EE;
+  --ak-surface: #FFFFFF;
+  --ak-surface-alt: #FFF7ED;
+  --ak-text: #1E293B;
+  --ak-text-muted: #64748B;
+
   --ak-accent: #EA580C;
   --ak-accent-hover: #C2410C;
+  --ak-accent-active: #9A3412;
   --ak-accent-soft: #FFEDD5;
+  --ak-accent-contrast: #FFFFFF;
+
   --ak-secondary: #0284C7;
+  --ak-secondary-hover: #0369A1;
+  --ak-secondary-soft: #E0F2FE;
+  --ak-gold: #F59E0B;
+
   --ak-header-bg: rgba(255, 252, 245, 0.95);
-  --ak-border: rgba(253, 186, 116, 0.55);
+  --ak-border: rgba(253, 186, 116, 0.6);
+  --ak-border-strong: rgba(234, 88, 12, 0.34);
+  --ak-ring: rgba(234, 88, 12, 0.24);
+
+  --ak-card-border: rgba(245, 158, 11, 0.2);
+  --ak-card-hover-border: rgba(2, 132, 199, 0.48);
+  --ak-card-shadow: 0 12px 26px -15px rgba(234, 88, 12, 0.13);
+  --ak-card-hover-shadow: 0 22px 36px -15px rgba(234, 88, 12, 0.2), 0 0 0 1px rgba(2, 132, 199, 0.16);
+  --ak-header-shadow: 0 6px 22px -12px rgba(234, 88, 12, 0.18);
+
+  --ak-body-bg-image:
+    radial-gradient(circle at 18% 8%, rgba(245, 158, 11, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 86% 14%, rgba(2, 132, 199, 0.11) 0%, transparent 40%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, transparent 260px);
+
   --ak-stripe: repeating-linear-gradient(
     90deg,
     #F59E0B 0px 20px,
     #EA580C 20px 34px,
     #0284C7 34px 48px
   );
+
+  --ak-flake-1: #EA580C;
+  --ak-flake-2: #0284C7;
+  --ak-flake-3: #F59E0B;
+  --ak-flake-opacity: 0.42;
+  --ak-flake-glow: rgba(255, 255, 255, 0.88);
 }
 
-html[data-store-theme="summer"] body {
-  background-color: var(--ak-bg) !important;
-  background-image:
-    radial-gradient(circle at 18% 8%, rgba(245, 158, 11, 0.14) 0%, transparent 42%),
-    radial-gradient(circle at 86% 14%, rgba(2, 132, 199, 0.1) 0%, transparent 40%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, transparent 260px) !important;
-}
-
-html[data-store-theme="summer"] header.glass-nav {
-  box-shadow: 0 6px 22px -12px rgba(234, 88, 12, 0.18);
-}
-
-html[data-store-theme="summer"] .card-hover {
-  border-color: rgba(245, 158, 11, 0.18);
-}
-
-html[data-store-theme="summer"] .card-hover:hover {
-  border-color: rgba(2, 132, 199, 0.45);
-  box-shadow: 0 22px 36px -15px rgba(234, 88, 12, 0.18);
-}
-
-/* Jesienny — ciepły karmel, terakota, kasztan i złoty liść */
+/* === JESIENNY === */
 html[data-store-theme="autumn"] {
+  --ak-theme-name: "autumn";
   --ak-bg: #F9F4EE;
+  --ak-surface: #FFFFFF;
+  --ak-surface-alt: #FEF3C7;
+  --ak-text: #1C1917;
+  --ak-text-muted: #57534E;
+
   --ak-accent: #B45309;
   --ak-accent-hover: #92400E;
+  --ak-accent-active: #78350F;
   --ak-accent-soft: #FEF3C7;
+  --ak-accent-contrast: #FFFFFF;
+
   --ak-secondary: #7C2D12;
+  --ak-secondary-hover: #6C2710;
+  --ak-secondary-soft: #FFEDD5;
+  --ak-gold: #D97706;
+
   --ak-header-bg: rgba(253, 249, 244, 0.95);
-  --ak-border: rgba(217, 119, 6, 0.28);
+  --ak-border: rgba(217, 119, 6, 0.32);
+  --ak-border-strong: rgba(180, 83, 9, 0.36);
+  --ak-ring: rgba(180, 83, 9, 0.24);
+
+  --ak-card-border: rgba(180, 83, 9, 0.18);
+  --ak-card-hover-border: rgba(124, 45, 18, 0.48);
+  --ak-card-shadow: 0 12px 26px -15px rgba(180, 83, 9, 0.13);
+  --ak-card-hover-shadow: 0 22px 36px -15px rgba(124, 45, 18, 0.2), 0 0 0 1px rgba(217, 119, 6, 0.2);
+  --ak-header-shadow: 0 6px 22px -12px rgba(180, 83, 9, 0.18);
+
+  --ak-body-bg-image:
+    radial-gradient(circle at 14% 10%, rgba(180, 83, 9, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 86% 12%, rgba(124, 45, 18, 0.11) 0%, transparent 42%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, transparent 260px);
+
   --ak-stripe: repeating-linear-gradient(
     90deg,
     #7C2D12 0px 18px,
     #B45309 18px 34px,
     #D97706 34px 48px
   );
+
+  --ak-flake-1: #B45309;
+  --ak-flake-2: #7C2D12;
+  --ak-flake-3: #D97706;
+  --ak-flake-opacity: 0.42;
+  --ak-flake-glow: rgba(255, 255, 255, 0.85);
 }
 
-html[data-store-theme="autumn"] body {
-  background-color: var(--ak-bg) !important;
-  background-image:
-    radial-gradient(circle at 14% 10%, rgba(180, 83, 9, 0.12) 0%, transparent 40%),
-    radial-gradient(circle at 86% 12%, rgba(124, 45, 18, 0.11) 0%, transparent 42%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, transparent 260px) !important;
-}
+/* ==========================================================================
+   GLOBALNE ZASTOSOWANIE MOTYWU W CAŁYM SKLEPIE
+   ========================================================================== */
 
-html[data-store-theme="autumn"] header.glass-nav {
-  box-shadow: 0 6px 22px -12px rgba(180, 83, 9, 0.18);
-}
-
-html[data-store-theme="autumn"] .card-hover {
-  border-color: rgba(180, 83, 9, 0.16);
-}
-
-html[data-store-theme="autumn"] .card-hover:hover {
-  border-color: rgba(124, 45, 18, 0.45);
-  box-shadow: 0 22px 36px -15px rgba(124, 45, 18, 0.18);
-}
-
-/* Zastosowanie zmiennych motywu */
 body {
-  background-color: var(--ak-bg) !important;
-  transition: background-color 0.3s ease, background-image 0.3s ease;
+  background-color: var(--ak-bg);
+  background-image: var(--ak-body-bg-image);
+  background-attachment: fixed;
+  color: var(--ak-text);
+  transition:
+    background-color 0.3s ease,
+    background-image 0.3s ease,
+    color 0.25s ease;
 }
 
+::selection {
+  background-color: var(--ak-accent-soft);
+  color: var(--ak-accent-hover);
+}
+
+/* Nagłówek i pasek motywu */
 header.glass-nav {
-  background-color: var(--ak-header-bg) !important;
-  border-color: var(--ak-border) !important;
-  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  background-color: var(--ak-header-bg);
+  border-color: var(--ak-border);
+  box-shadow: var(--ak-header-shadow);
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 header.glass-nav::after {
@@ -210,24 +290,128 @@ header.glass-nav::after {
   height: 3px;
   width: 100%;
   background: var(--ak-stripe);
-  opacity: 0.85;
+  opacity: 0.9;
   transition: background 0.3s ease;
 }
 
-.bg-rose-600 {
-  background-color: var(--ak-accent) !important;
+/* Karty produktów i sekcji */
+.card-hover {
+  background-color: var(--ak-surface);
+  border-color: var(--ak-card-border);
+  box-shadow: var(--ak-card-shadow);
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.card-hover:hover {
+  border-color: var(--ak-card-hover-border);
+  box-shadow: var(--ak-card-hover-shadow);
+}
+
+/* Akcenty tekstowe, tła, obramowania i stany aktywne */
+.bg-rose-600,
+.ak-btn-primary {
+  background-color: var(--ak-accent);
+  color: var(--ak-accent-contrast);
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
 }
 
 .hover\:bg-rose-700:hover,
-.bg-rose-600:hover {
-  background-color: var(--ak-accent-hover) !important;
+.bg-rose-600:hover,
+.ak-btn-primary:hover {
+  background-color: var(--ak-accent-hover);
 }
 
-.text-rose-600 {
-  color: var(--ak-accent) !important;
+.bg-rose-600:active,
+.ak-btn-primary:active {
+  background-color: var(--ak-accent-active);
 }
 
-/* Warstwa sezonowych dekoracji (nie blokuje kliknięć) */
+.text-rose-600,
+.ak-text-accent {
+  color: var(--ak-accent);
+}
+
+.hover\:text-rose-600:hover,
+.ak-link-accent:hover {
+  color: var(--ak-accent-hover);
+}
+
+.bg-rose-50,
+.bg-rose-100,
+.ak-badge-soft {
+  background-color: var(--ak-accent-soft);
+  color: var(--ak-accent-hover);
+}
+
+.border-rose-200,
+.border-rose-300,
+.ak-border-accent {
+  border-color: var(--ak-card-hover-border);
+}
+
+/* Aktywne filtry, zakładki i rozmiary */
+[data-filter].active,
+[data-category].active,
+[data-size].active,
+[data-theme-option].active,
+.ak-active-pill {
+  background-color: var(--ak-accent);
+  border-color: var(--ak-accent);
+  color: var(--ak-accent-contrast);
+  box-shadow: 0 8px 18px -8px var(--ak-ring);
+}
+
+/* Drugorzędne / sezonowe wyróżnienia */
+.ak-secondary-badge {
+  background-color: var(--ak-secondary-soft);
+  color: var(--ak-secondary);
+  border: 1px solid color-mix(in srgb, var(--ak-secondary) 25%, transparent);
+}
+
+.ak-gold-badge {
+  background-color: color-mix(in srgb, var(--ak-gold) 16%, transparent);
+  color: var(--ak-gold);
+  border: 1px solid color-mix(in srgb, var(--ak-gold) 35%, transparent);
+}
+
+/* Pola formularzy i focus ringi */
+input:focus,
+select:focus,
+textarea:focus,
+button:focus-visible {
+  outline: none;
+  border-color: var(--ak-accent);
+  box-shadow: 0 0 0 3px var(--ak-ring);
+}
+
+/* Delikatny pasek przewijania dopasowany do motywu */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--ak-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ak-accent) 28%, var(--ak-border-strong));
+  border-radius: 9999px;
+  border: 2px solid var(--ak-bg);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ak-accent);
+}
+
+/* ==========================================================================
+   WARSTWA SEZONOWYCH DEKORACJI (nie blokuje kliknięć)
+   ========================================================================== */
+
 .ak-season-overlay {
   position: fixed;
   inset: 0;
@@ -238,42 +422,53 @@ header.glass-nav::after {
 
 .ak-flake {
   position: absolute;
-  top: -24px;
-  color: var(--ak-accent);
-  opacity: 0.42;
-  text-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+  top: -28px;
+  color: var(--ak-flake-1);
+  opacity: var(--ak-flake-opacity);
+  text-shadow: 0 0 8px var(--ak-flake-glow);
   user-select: none;
+  will-change: transform, opacity;
   animation: akFall linear infinite;
 }
 
 .ak-flake:nth-child(2n) {
-  color: var(--ak-secondary);
+  color: var(--ak-flake-2);
 }
 
 .ak-flake:nth-child(3n) {
-  color: var(--ak-gold, var(--ak-accent));
+  color: var(--ak-flake-3);
 }
 
 @keyframes akFall {
   0% {
-    transform: translateY(-24px) translateX(0px) rotate(0deg);
+    transform: translateY(-28px) translateX(0px) rotate(0deg);
     opacity: 0;
   }
-  15% {
-    opacity: 0.85;
+  12% {
+    opacity: var(--ak-flake-opacity);
   }
   50% {
-    transform: translateY(50vh) translateX(14px) rotate(180deg);
+    transform: translateY(50vh) translateX(16px) rotate(180deg);
+  }
+  88% {
+    opacity: var(--ak-flake-opacity);
   }
   100% {
-    transform: translateY(105vh) translateX(-12px) rotate(360deg);
-    opacity: 0.12;
+    transform: translateY(106vh) translateX(-14px) rotate(360deg);
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  body,
+  header.glass-nav,
+  .card-hover,
   .ak-flake {
+    transition: none;
     animation: none;
+  }
+
+  .ak-flake {
     display: none;
   }
 }
