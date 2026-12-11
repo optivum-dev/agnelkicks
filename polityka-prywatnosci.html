@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polityka prywatności — Angel Kicks</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="min-h-screen flex flex-col bg-[#F8F8FA] text-[#0A0A0C]">
+  <header class="sticky top-0 z-30 glass-nav border-b border-zinc-200/80">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="/" class="font-black text-base tracking-tight text-zinc-900">ANGEL KICKS</a>
+      <a href="/" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-rose-600 text-white text-xs font-bold transition-colors">
+        &larr; Wróć do sklepu
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-10">
+    <article class="bg-white rounded-3xl border border-zinc-200 p-6 sm:p-10 space-y-6">
+      <div class="border-b border-zinc-100 pb-6">
+        <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Dokument prawny &bull; Aktualizacja: Grudzień 2026</span>
+        <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-zinc-900 mt-1">Polityka prywatności</h1>
+        <p class="text-xs text-zinc-500 mt-2">
+          Niniejszy dokument określa zasady przetwarzania i ochrony danych osobowych oraz wykorzystywania plików cookies w sklepie internetowym Angel Kicks.
+        </p>
+      </div>
+
+      <section class="space-y-2 text-sm text-zinc-700 leading-relaxed">
+        <h2 class="text-base font-extrabold text-zinc-900">1. Postanowienia ogólne</h2>
+        <p>
+          Dbamy o bezpieczeństwo Twoich danych oraz przejrzystość procesów ich przetwarzania. Korzystając ze sklepu internetowego <strong>Angel Kicks</strong>, powierzasz nam informacje niezbędne do realizacji zamówień, prowadzenia konta klienta oraz zapewnienia prawidłowego działania aplikacji.
+        </p>
+        <p>
+          Dane osobowe przetwarzane są zgodnie z Rozporządzeniem Parlamentu Europejskiego i Rady (UE) 2016/679 z dnia 27 kwietnia 2016 r. (RODO) oraz polskimi przepisami o ochronie danych osobowych.
+        </p>
+      </section>
+
+      <section class="space-y-2 text-sm text-zinc-700 leading-relaxed">
+        <h2 class="text-base font-extrabold text-zinc-900">2. Zakres zbieranych danych i infrastruktura techniczna</h2>
+        <p>
+          W zależności od sposobu korzystania ze sklepu przetwarzamy następujące kategorie danych:
+        </p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li><strong>Dane konta użytkownika:</strong> adres e-mail, identyfikator użytkownika (UID), zaszyfrowane poświadczenia logowania (obsługiwane przez <strong>Firebase Authentication</strong>).</li>
+          <li><strong>Dane zamówień i dostawy:</strong> imię i nazwisko, adres dostawy (ulica, kod pocztowy, miejscowość) lub punkt odbioru, numer telefonu kontaktowego, historia zakupów oraz wybrane rozmiary produktów.</li>
+          <li><strong>Dane rozliczeniowe:</strong> dane do faktury (w tym NIP w przypadku przedsiębiorców), status płatności oraz identyfikatory transakcji.</li>
+          <li><strong>Dane techniczne i sesyjne:</strong> adres IP, typ i wersja przeglądarki, logi bezpieczeństwa oraz stan koszyka zapisywane w bazie <strong>Cloud Firestore</strong> oraz pamięci lokalnej urządzenia.</li>
+        </ul>
+      </section>
+
+      <section class="space-y-2 text-sm text-zinc-700 leading-relaxed">
+        <h2 class="text-base font-extrabold text-zinc-900">3. Cele przetwarzania danych</h2>
+        <p>Twoje dane wykorzystujemy wyłącznie w konkretnych, prawnie uzasadnionych celach:</p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li>przyjęcie, kompletacja, wysyłka oraz obsługa posprzedażowa zamówień złożonych w sklepie;</li>
+          <li>utrzymanie i obsługa konta klienta, podgląd statusu przesyłek oraz historii zamówień;</li>
+          <li>obsługa odstąpień od umowy (zwrotów), wymian rozmiarów oraz zgłoszeń reklamacyjnych;</li>
+          <li>wystawianie dokumentów księgowych i wypełnianie obowiązków podatkowych;</li>
+          <li>zapewnienie bezpieczeństwa teleinformatycznego, przeciwdziałanie nadużyciom oraz poprawa wydajności sklepu.</li>
+        </ul>
+      </section>
+
+      <section class="space-y-2 text-sm text-zinc-700 leading-relaxed">
+        <h2 class="text-base font-extrabold text-zinc-900">4. Udostępnianie danych podmiotom trzecim</h2>
+        <p>
+          Nie sprzedajemy Twoich danych osobowych. W celu realizacji umowy przekazujemy je wyłącznie zaufanym podmiotom przetwarzającym:
+        </p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li><strong>Dostawcy infrastruktury chmurowej:</strong> Google Ireland Limited / Google LLC (usługi Firebase Authentication, Cloud Firestore oraz hosting) — w zakresie bezpiecznego przechowywania danych i uwierzytelniania.</li>
+          <li><strong>Operatorzy płatności:</strong> podmioty realizujące płatności elektroniczne (np. BLIK, szybkie przelewy, karty płatnicze) — w zakresie niezbędnym do autoryzacji transakcji.</li>
+          <li><strong>Firmy kurierskie i operatorzy logistyczni:</strong> np. InPost, DPD, DHL — wyłącznie w zakresie danych adresowych i kontaktowych potrzebnych do doręczenia przesyłki.</li>
+          <li><strong>Podmioty księgowe i prawne:</strong> w zakresie wymaganym przepisami prawa podatkowego i rachunkowego.</li>
+        </ul>
+      </section>
+
+      <section class="space-y-2 text-sm text-zinc-700 leading-relaxed">
+        <h2 class="text-base font-extrabold text-zinc-900">5. Pliki cookies i pamięć lokalna przeglądarki</h2>
+        <p>
+          Sklep wykorzystuje pliki cookies oraz technologie pokrewne (<code>localStorage</code>, <code>sessionStorage</code>, <code>IndexedDB</code>), które są niezbędne do prawidłowego funkcjonowania serwisu:
+        </p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li><strong>Niezbędne (techniczne):</strong> utrzymanie sesji zalogowanego użytkownika, zapamiętanie zawartości koszyka, obsługa tokenów bezpieczeństwa Firebase oraz prawidłowe przekierowania.</li>
+          <li><strong>Funkcjonalne:</strong> zapamiętywanie preferencji filtrowania katalogu, wybranych rozmiarów oraz ustawień widoku sklepu.</li>
+        </ul>
+        <p>
+          Możesz w każdej chwili zmienić ustawienia dotyczące plików cookies w swojej przeglądarce internetowej. Ograniczenie stosowania niezbędnych plików cookies może jednak uniemożliwić zalogowanie się do konta lub sfinalizowanie zakupu.
+        </p>
+      </section>
+
+      <section class="space-y-2 text-sm text-zinc-700 leading-relaxed">
+        <h2 class="text-base font-extrabold text-zinc-900">6. Bezpieczeństwo danych i okres przechowywania</h2>
+        <p>
+          Komunikacja pomiędzy Twoim urządzeniem a serwerami sklepu jest szyfrowana przy użyciu protokołu SSL/TLS (HTTPS). Dostęp do bazy danych jest chroniony regułami bezpieczeństwa (Firestore Security Rules), dzięki czemu dostęp do szczegółów zamówienia ma wyłącznie jego właściciel oraz upoważniony administrator sklepu.
+        </p>
+        <p>
+          Dane przechowujemy przez okres posiadania konta w sklepie, a w przypadku złożenia zamówienia — przez czas wymagany przepisami prawa podatkowego i rachunkowego (co do zasady 5 lat od końca roku kalendarzowego, w którym upłynął termin płatności podatku) oraz do czasu przedawnienia ewentualnych roszczeń.
+        </p>
+      </section>
+
+      <section class="space-y-2 text-sm text-zinc-700 leading-relaxed">
+        <h2 class="text-base font-extrabold text-zinc-900">7. Zmiany w Polityce prywatności</h2>
+        <p>
+          Zastrzegamy sobie prawo do aktualizacji niniejszej Polityki prywatności w przypadku zmian technologicznych w sklepie lub nowelizacji przepisów prawa. Szczegółowe informacje o administratorze danych i przysługujących Ci uprawnieniach znajdziesz w dokumencie <a href="rodo" class="text-rose-600 font-semibold hover:underline">Klauzula informacyjna RODO</a>.
+        </p>
+      </section>
+
+      <nav class="pt-4 border-t border-zinc-200 flex flex-wrap gap-4 text-xs font-bold text-zinc-700">
+        <a href="regulamin" class="hover:text-rose-600">Regulamin</a>
+        <a href="rodo" class="hover:text-rose-600">RODO</a>
+        <a href="polityka-zwrotow" class="hover:text-rose-600">Polityka zwrotów</a>
+      </nav>
+    </article>
+  </main>
+</body>
+</html>
