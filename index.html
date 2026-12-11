@@ -48,6 +48,7 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#F8F8FA] text-[#0A0A0C]">
+<div id="seasonDecorOverlay" class="ak-season-overlay hidden" aria-hidden="true"></div>
 
   <!-- Lekkie przyciemnienie tła pod rozwijaną listą podkategorii -->
   <div
@@ -1004,6 +1005,43 @@
 
         <!-- ZAKŁADKA 5: Banery -->
         <div id="adminBannerSection" class="hidden space-y-5">
+<!-- SEKCJA WYBORU MOTYWU SKLEPU (wklej na początku #adminBannerSection) -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-zinc-700">Motyw kolorystyczny sklepu</div>
+                <p class="text-[11px] text-zinc-500 mt-0.5">Zmienia subtelnie tło, nagłówek oraz sezonowe akcenty dla wszystkich odwiedzających.</p>
+              </div>
+              <span id="currentThemeBadge" class="px-2.5 py-1 rounded-lg bg-zinc-200 text-zinc-800 text-[11px] font-extrabold">Aktywny: Klasyczny</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <button type="button" data-theme-btn="classic" onclick="handleAdminSelectStoreTheme('classic')" class="p-3 rounded-xl border border-zinc-200 bg-white text-left hover:border-zinc-900 transition-all">
+                <div class="text-xs font-black text-zinc-900">Klasyczny</div>
+                <div class="text-[10px] text-zinc-500 mt-0.5">Domyślny styl</div>
+              </button>
+
+              <button type="button" data-theme-btn="christmas" onclick="handleAdminSelectStoreTheme('christmas')" class="p-3 rounded-xl border border-zinc-200 bg-white text-left hover:border-red-600 transition-all">
+                <div class="text-xs font-black text-red-600">Świąteczny</div>
+                <div class="text-[10px] text-zinc-500 mt-0.5">Lekki śnieg + czerwień</div>
+              </button>
+
+              <button type="button" data-theme-btn="spring" onclick="handleAdminSelectStoreTheme('spring')" class="p-3 rounded-xl border border-zinc-200 bg-white text-left hover:border-emerald-600 transition-all">
+                <div class="text-xs font-black text-emerald-600">Wiosenny</div>
+                <div class="text-[10px] text-zinc-500 mt-0.5">Świeża zieleń</div>
+              </button>
+
+              <button type="button" data-theme-btn="summer" onclick="handleAdminSelectStoreTheme('summer')" class="p-3 rounded-xl border border-zinc-200 bg-white text-left hover:border-orange-600 transition-all">
+                <div class="text-xs font-black text-orange-600">Letni</div>
+                <div class="text-[10px] text-zinc-500 mt-0.5">Słoneczny piasek</div>
+              </button>
+
+              <button type="button" data-theme-btn="autumn" onclick="handleAdminSelectStoreTheme('autumn')" class="p-3 rounded-xl border border-zinc-200 bg-white text-left hover:border-amber-700 transition-all">
+                <div class="text-xs font-black text-amber-700">Jesienny</div>
+                <div class="text-[10px] text-zinc-500 mt-0.5">Ciepły karmel</div>
+              </button>
+            </div>
+          </div>
           <form id="adminAddBannerForm" onsubmit="handleAdminSaveBanner(event)" class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div id="adminBannerFormTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-700">Nowy baner na górze strony</div>
@@ -4747,6 +4785,9 @@
       if (snapshot.profileNames && typeof snapshot.profileNames === 'object') {
         window.PROFILE_NAMES = snapshot.profileNames;
       }
+if (typeof snapshot.storeTheme === 'string' && snapshot.storeTheme) {
+  applyStoreTheme(snapshot.storeTheme);
+}
 
       renderAllStoreUI();
       handleInitialHashRouting();
@@ -6618,6 +6659,65 @@ state.ordersFilters = state.ordersFilters || {
         }
       };
     })();
+const STORE_THEMES = {
+  classic:   { label: 'Klasyczny',  particle: '',   count: 0 },
+  christmas: { label: 'Świąteczny', particle: '❄',  count: 14 },
+  spring:    { label: 'Wiosenny',   particle: '🌸', count: 8 },
+  summer:    { label: 'Letni',      particle: '☀',  count: 0 },
+  autumn:    { label: 'Jesienny',   particle: '🍂', count: 10 }
+};
+
+window.ACTIVE_STORE_THEME = localStorage.getItem('angel_kicks_store_theme') || 'classic';
+
+function applyStoreTheme(themeKey) {
+  const key = STORE_THEMES[themeKey] ? themeKey : 'classic';
+  window.ACTIVE_STORE_THEME = key;
+  document.documentElement.setAttribute('data-store-theme', key);
+  try { localStorage.setItem('angel_kicks_store_theme', key); } catch (_) {}
+
+  // Aktualizacja etykiety i podświetlenia przycisków w Panelu Administratora
+  const badge = document.getElementById('currentThemeBadge');
+  if (badge) badge.textContent = `Aktywny: ${STORE_THEMES[key].label}`;
+
+  document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
+    const isCurrent = btn.getAttribute('data-theme-btn') === key;
+    btn.classList.toggle('ring-2', isCurrent);
+    btn.classList.toggle('ring-zinc-900', isCurrent);
+    btn.classList.toggle('bg-zinc-100', isCurrent);
+  });
+
+  // Lekka dekoracja w tle (tylko kilka delikatnych elementów)
+  const overlay = document.getElementById('seasonDecorOverlay');
+  if (!overlay) return;
+  const cfg = STORE_THEMES[key];
+  if (!cfg.particle || cfg.count <= 0) {
+    overlay.innerHTML = '';
+    overlay.classList.add('hidden');
+    return;
+  }
+
+  overlay.classList.remove('hidden');
+  overlay.innerHTML = Array.from({ length: cfg.count }, (_, i) => {
+    const left = Math.round((i / cfg.count) * 96 + 2);
+    const duration = 12 + (i % 6) * 2.5;
+    const delay = -(i * 1.4);
+    const size = 12 + (i % 3) * 4;
+    return `<span class="ak-flake" style="left:${left}%;font-size:${size}px;animation-duration:${duration}s;animation-delay:${delay}s;">${cfg.particle}</span>`;
+  }).join('');
+}
+window.applyStoreTheme = applyStoreTheme;
+
+async function handleAdminSelectStoreTheme(themeKey) {
+  applyStoreTheme(themeKey);
+  try {
+    await window.angelFirebaseStore.saveStoreTheme(themeKey);
+    showToast(`Zmieniono motyw sklepu na: ${STORE_THEMES[themeKey]?.label || themeKey}`);
+  } catch (err) {
+    console.error(err);
+    showToast('Zapisano lokalnie (błąd synchronizacji motywu z bazą)');
+  }
+}
+window.handleAdminSelectStoreTheme = handleAdminSelectStoreTheme;
 
 function handleInitialHashRouting() {
       const rawHash = decodeURIComponent(window.location.hash || '').replace(/^#/, '').trim();
@@ -6661,6 +6761,7 @@ function handleInitialHashRouting() {
     document.getElementById('yearSpan').textContent = String(new Date().getFullYear());
     initCookieBanner();
     renderAllStoreUI();
+applyStoreTheme(window.ACTIVE_STORE_THEME);
     handleInitialHashRouting();
   </script>
 
@@ -6714,6 +6815,7 @@ function handleInitialHashRouting() {
     const profileNamesDocRef = doc(db, "store_meta", "profile_names");
     const shippingConfigDocRef = doc(db, "store_meta", "shipping_config");
     const registeredUsersDocRef = doc(db, "store_meta", "registered_users");
+const themeConfigDocRef = doc(db, "store_meta", "theme_config");
 
     let bypassNextAuthChange = false;
 
@@ -6843,7 +6945,8 @@ function handleInitialHashRouting() {
       registeredEmails: [],
       orders: [],
       profileNames: {},
-      freeShippingThreshold: window.FREE_SHIPPING_THRESHOLD
+      freeShippingThreshold: window.FREE_SHIPPING_THRESHOLD,
+storeTheme: window.ACTIVE_STORE_THEME || "classic"
     };
 
     function emitStore() {
@@ -6857,7 +6960,8 @@ function handleInitialHashRouting() {
         registeredEmails: [...store.registeredEmails],
         orders: [...store.orders],
         profileNames: { ...store.profileNames },
-        freeShippingThreshold: store.freeShippingThreshold
+        freeShippingThreshold: store.freeShippingThreshold,
+storeTheme: store.storeTheme
       });
     }
 
@@ -6909,6 +7013,13 @@ function handleInitialHashRouting() {
       emitStore();
     }, () => {});
 
+onSnapshot(themeConfigDocRef, (snap) => {
+      if (snap.exists() && typeof snap.data()?.theme === "string") {
+        store.storeTheme = snap.data().theme;
+        emitStore();
+      }
+    }, () => {});
+
     async function recordRegisteredEmail(email) {
       const clean = String(email || "").trim().toLowerCase();
       if (!clean || !clean.includes("@")) return;
@@ -6953,6 +7064,7 @@ function handleInitialHashRouting() {
       saveOrder: (ord) => setDoc(doc(db, COLS.orders, encodeURIComponent(ord.id)), ord, { merge: true }),
       saveProfileNames: (mapObj) => setDoc(profileNamesDocRef, { map: mapObj }, { merge: true }),
       saveShippingConfig: (cfg) => setDoc(shippingConfigDocRef, cfg, { merge: true }),
+saveStoreTheme: (theme) => setDoc(themeConfigDocRef, { theme, updatedAt: Date.now() }, { merge: true }),
       loadUserWorkspace: async (uid) => {
         if (!uid) return null;
         const snap = await getDoc(doc(db, "user_workspaces", uid));
